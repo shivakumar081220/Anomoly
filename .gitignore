@@ -6,3 +6,7 @@ __pycache__/
 .env.*
 .vscode/
 .idea/
+
+# Large dataset and trained model
+dataset/
+c3d.pickle
