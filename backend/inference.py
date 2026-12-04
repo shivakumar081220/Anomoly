@@ -66,7 +66,7 @@ def predict_video(video_path, c3d, ad_model):
     feats = torch.tensor(feats).float().to(DEVICE)
 
     with torch.no_grad():
-        scores = ad_model(feats).cpu().numpy().flatten()
+       scores = ad_model.model(feats).cpu().numpy().flatten()
 
     return scores
 

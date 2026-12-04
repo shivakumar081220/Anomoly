@@ -1,19 +1,19 @@
 import logging
 import os
-import time
 import re
 
 import torch
 import torch.nn as nn
-import torch.serialization
 
 from network.anomaly_detector_model import AnomalyDetector
 
 
 # -------------------------------------------------
-# 🔐 Allow-list custom class (PyTorch 2.6+ fix)
+# 🔐 SAFE COMPATIBILITY FIX (PyTorch 1.x & 2.x)
 # -------------------------------------------------
-torch.serialization.add_safe_globals([AnomalyDetector])
+# add_safe_globals exists ONLY in PyTorch >= 2.0
+if hasattr(torch.serialization, "add_safe_globals"):
+    torch.serialization.add_safe_globals([AnomalyDetector])
 
 
 # -------------------------------------------------
@@ -25,19 +25,20 @@ def get_torch_device():
 # -------------------------------------------------
 def load_model(model_path):
     """
-    Safely load a PyTorch model (PyTorch 1.x – 2.6+ compatible)
+    Safely load a PyTorch model
+    Compatible with PyTorch 1.8 – 2.6+
     """
     logging.info(f"Loading model from: {model_path}")
 
     try:
-        # PyTorch 2.6+
+        # PyTorch >= 2.0 supports weights_only
         model = torch.load(
             model_path,
             map_location="cpu",
             weights_only=False
         )
     except TypeError:
-        # Older PyTorch
+        # PyTorch 1.x fallback
         model = torch.load(model_path, map_location="cpu")
 
     return model
@@ -52,7 +53,7 @@ def get_loader_shape(loader):
 # -------------------------------------------------
 class TorchModel(nn.Module):
     """
-    Wrapper around a torch.nn.Module
+    Wrapper around torch.nn.Module
     """
 
     def __init__(self, model):
@@ -84,7 +85,7 @@ class TorchModel(nn.Module):
         nums = re.findall(r"\d+", filename)
         epoch_start = max(map(int, nums)) if nums else 0
 
-        print(epoch_start)  # expected output (you already saw this)
+        print(epoch_start)  # expected output
 
         return epoch_start, cls(load_model(model_path))
 
@@ -132,82 +133,4 @@ class TorchModel(nn.Module):
                 "on_training_iteration_end", train_loss, val_loss
             )
 
-        self.notify_callbacks("on_training_end", self.model)
-
-        if network_model_path_base:
-            self.save(os.path.join(network_model_path_base, f"epoch_{epoch}.pt"))
-
-    # ---------------------------------------------
-    def evaluate(self, criterion, data_iter):
-        self.eval()
-        total_loss = 0
-
-        with torch.no_grad():
-            for iteration, (batch, targets) in enumerate(data_iter):
-                batch = self.data_to_device(batch, self.device)
-                targets = self.data_to_device(targets, self.device)
-
-                outputs = self.model(batch)
-                loss = criterion(outputs, targets)
-
-                total_loss += loss.item()
-
-                self.notify_callbacks(
-                    "on_evaluation_step",
-                    iteration,
-                    outputs.cpu(),
-                    targets.cpu(),
-                    loss.item(),
-                )
-
-        return total_loss / len(data_iter)
-
-    # ---------------------------------------------
-    def do_epoch(self, criterion, optimizer, data_iter, epoch):
-        self.train()
-        total_loss = 0
-
-        self.notify_callbacks("on_epoch_start", epoch, len(data_iter))
-
-        for iteration, (batch, targets) in enumerate(data_iter):
-            self.iteration += 1
-
-            batch = self.data_to_device(batch, self.device)
-            targets = self.data_to_device(targets, self.device)
-
-            outputs = self.model(batch)
-            loss = criterion(outputs, targets)
-
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-
-            total_loss += loss.item()
-
-            self.notify_callbacks(
-                "on_epoch_step",
-                self.iteration,
-                iteration,
-                loss.item(),
-            )
-
-        loss = total_loss / len(data_iter)
-        self.notify_callbacks("on_epoch_end", loss)
-        return loss
-
-    # ---------------------------------------------
-    def data_to_device(self, data, device):
-        if isinstance(data, (list, tuple)):
-            return type(data)(d.to(device) for d in data)
-        return data.to(device)
-
-    # ---------------------------------------------
-    def save(self, model_path):
-        if self.is_data_parallel:
-            torch.save(self.model.module, model_path)
-        else:
-            torch.save(self.model, model_path)
-
-    # ---------------------------------------------
-    def forward(self, *args, **kwargs):
-        return self.model(*args, **kwargs)
+        self.no

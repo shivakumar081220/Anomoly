@@ -1,59 +1,29 @@
-# ===============================
-# CORE SCIENTIFIC STACK
-# ===============================
-numpy>=1.23
-scipy>=1.9
-pandas>=1.5
-matplotlib>=3.6
-scikit-learn>=1.2
-cython>=0.29
+# ================= CORE =================
+numpy==1.23.5
+scipy==1.10.1
+pandas==1.5.3
 
-# ===============================
-# DEEP LEARNING (PYTORCH)
-# ===============================
-torch>=1.13.1
-torchvision>=0.14.1
-tensorboard>=2.11
-tensorboardx>=2.6
+# ================= DEEP LEARNING =================
+torch==1.13.1
+torchvision==0.14.1
 
-# ===============================
-# COMPUTER VISION / VIDEO
-# ===============================
-opencv-python>=4.7
-imageio>=2.25
-av>=10.0
-Pillow>=9.4
+# ================= VIDEO / IMAGE =================
+opencv-python==4.8.1.78
+Pillow==10.0.1
+imageio==2.31.1
+imageio-ffmpeg==0.4.9
 
-# ===============================
-# FRONTEND
-# ===============================
-streamlit>=1.25
+# ================= ML / UTILS =================
+scikit-learn==1.2.2
+tqdm==4.66.1
+requests==2.31.0
 
-# ===============================
-# UTILITIES
-# ===============================
-pyyaml>=6.0
-tqdm>=4.65
-joblib>=1.2
-requests>=2.28
-urllib3>=1.26
-setuptools>=65
-pip>=22
+# ================= VISUALIZATION =================
+matplotlib==3.7.2
 
-# ===============================
-# GOOGLE / TENSORBOARD DEPS
-# ===============================
-absl-py>=1.4
-cachetools>=5.3
-google-auth>=2.16
-google-auth-oauthlib>=0.7
-grpcio>=1.51
-markdown>=3.4
-oauthlib>=3.2
-protobuf>=3.20,<5
-pyasn1>=0.4.8
-pyasn1-modules>=0.2.8
-requests-oauthlib>=1.3
-rsa>=4.9
-tensorboard-plugin-wit>=1.8.1
-typing-extensions>=4.5
+# ================= STREAMLIT APP =================
+streamlit==1.28.2
+
+# ================= OPTIONAL (SAFE) =================
+flask==2.3.3
+flask-cors==4.0.0
