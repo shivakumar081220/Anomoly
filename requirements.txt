@@ -1,0 +1,29 @@
+# ================= CORE =================
+numpy==1.23.5
+scipy==1.10.1
+pandas==1.5.3
+
+# ================= DEEP LEARNING =================
+torch==1.13.1
+torchvision==0.14.1
+
+# ================= VIDEO / IMAGE =================
+opencv-python==4.8.1.78
+Pillow==10.0.1
+imageio==2.31.1
+imageio-ffmpeg==0.4.9
+
+# ================= ML / UTILS =================
+scikit-learn==1.2.2
+tqdm==4.66.1
+requests==2.31.0
+
+# ================= VISUALIZATION =================
+matplotlib==3.7.2
+
+# ================= STREAMLIT APP =================
+streamlit==1.28.2
+
+# ================= OPTIONAL (SAFE) =================
+flask==2.3.3
+flask-cors==4.0.0
