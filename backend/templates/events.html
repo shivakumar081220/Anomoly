@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Anomaly Events{% endblock %}
+{% block content %}
+<section class="page-wrap page-content events-page" id="live-events-page"
+  data-events-url="{{ url_for('live_monitoring_api.live_events') }}"
+  data-cameras-url="{{ url_for('live_monitoring_api.list_cameras') }}">
+  <div class="page-heading">
+    <div><div class="eyebrow">LIVE / EVENT HISTORY</div><h1>Anomaly Events</h1>
+      <p>Review timestamped camera events, model scores, evidence frames, and recorded clips. Event times are bounded by the streaming score cadence.</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for('main.live_monitoring') }}">← Live Monitoring</a>
+  </div>
+  <section class="panel event-filters">
+    <label>Camera<select id="event-camera-filter"><option value="">All cameras</option></select></label>
+    <label>Event status<select id="event-status-filter"><option value="">All statuses</option><option value="active">Active</option><option value="closed">Closed</option><option value="interrupted">Interrupted</option></select></label>
+    <label>Severity<select id="event-severity-filter"><option value="">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+    <label>Review status<select id="event-reviewed-filter"><option value="">All</option><option value="false">Unreviewed</option><option value="true">Reviewed</option></select></label>
+    <label>From<input id="event-start-filter" type="datetime-local"></label>
+    <label>To<input id="event-end-filter" type="datetime-local"></label>
+    <button class="button button-primary" id="apply-event-filters" type="button">Apply filters</button>
+  </section>
+  <div class="live-feedback" id="event-feedback" role="status" aria-live="polite"></div>
+  <section class="live-event-list" id="live-event-list" aria-live="polite"></section>
+  <dialog class="live-event-dialog" id="event-review-dialog">
+    <div class="panel-heading"><div><div class="eyebrow">EVENT REVIEW</div><h2 id="event-dialog-title">Anomaly event</h2></div>
+      <button class="button button-secondary" id="close-event-dialog" type="button">Close</button></div>
+    <video id="event-dialog-video" controls playsinline preload="metadata"></video>
+    <img id="event-dialog-image" alt="Anomaly evidence frame">
+    <img id="event-dialog-xai" alt="Live Grad-CAM evidence">
+    <p id="event-dialog-details"></p>
+  </dialog>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/events.js') }}" defer></script>{% endblock %}

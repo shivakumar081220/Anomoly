@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Analysis results{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>{% endblock %}
+{% block content %}
+<section class="page-wrap page-content results-page" id="results-view" data-job-id="{{ job_id }}">
+  <div class="page-heading">
+    <div><div class="eyebrow">ANALYSIS / RESULT</div><h1>Video analysis</h1><p id="result-filename">Loading analysis details…</p></div>
+    <a class="button button-secondary" href="{{ url_for('main.analyze') }}">＋ New analysis</a>
+  </div>
+  <div class="result-banner" id="result-banner">
+    <span class="result-symbol">◌</span><div><small>ANALYSIS STATUS</small><h2 id="result-status">Retrieving result…</h2><p id="result-summary">The job status is checked directly with the server.</p></div>
+    <div class="result-score"><small>MAX ANOMALY SCORE</small><strong id="anomaly-score">—</strong><span>Threshold <b id="threshold-value">—</b></span></div>
+  </div>
+  <div class="results-grid">
+    <section class="panel chart-panel">
+      <div class="panel-heading"><div><div class="eyebrow">TEMPORAL ANALYSIS</div><h2>Anomaly score timeline</h2></div><span class="threshold-key"><i></i> Detection threshold</span></div>
+      <div class="chart-wrap"><canvas id="anomaly-chart" aria-label="Anomaly score by time"></canvas><div class="chart-message" id="chart-message">Waiting for inference results…</div></div>
+      <div class="chart-legend"><span><i class="legend-score"></i> Model anomaly score</span><span><i class="legend-threshold"></i> Threshold</span><span><i class="legend-normal"></i> Normal segment</span><span><i class="legend-anomalous"></i> Suspicious segment</span><span id="video-duration-label">Duration —</span></div>
+    </section>
+    <section class="panel intervals-panel">
+      <div class="panel-heading"><div><div class="eyebrow">EVENT REVIEW</div><h2>Suspicious intervals</h2></div><span class="interval-count" id="interval-count">—</span></div>
+      <p class="segment-caveat">Times are approximate boundaries of the 32 temporal model segments, not frame-accurate activity boundaries.</p>
+      <div class="interval-list" id="interval-list"><div class="empty-state compact"><span class="processing-spinner"></span><p>Waiting for results…</p></div></div>
+      <div class="alarm-state"><span class="alarm-icon">⌁</span><span><strong>Alarm status</strong><small>Derived from the model's video-level classification</small></span><b id="alarm-status">—</b></div>
+    </section>
+  </div>
+  <div class="media-grid">
+    <section class="panel media-panel"><div class="panel-heading"><div><div class="eyebrow">SOURCE</div><h2>Original video</h2></div><span class="media-label">UNMODIFIED</span></div><video id="original-video" controls playsinline preload="metadata"></video><div class="media-meta" id="original-meta">Original upload</div></section>
+    <section class="panel media-panel"><div class="panel-heading"><div><div class="eyebrow">GENERATED EVIDENCE</div><h2>Processed video</h2></div><a id="download-video" class="text-link disabled-link" href="#" aria-disabled="true">↓ Download</a></div><video id="processed-video" controls playsinline preload="metadata"></video><div class="media-meta" id="processed-meta">Annotated output with anomaly highlighting</div></section>
+  </div>
+  <section class="panel anomaly-clips-panel" id="detected-anomalies" hidden>
+    <div class="panel-heading">
+      <div><div class="eyebrow">EXTRACTED EVIDENCE</div><h2>Detected Anomalies</h2></div>
+      <div class="clip-actions">
+        <button class="button button-secondary" id="play-all-clips" type="button" disabled>▶ Play all clips</button>
+        <a class="button button-primary disabled-link" id="download-all-clips" href="#" aria-disabled="true">↓ Download all</a>
+        <a class="text-link" href="#original-video">↗ View complete original video</a>
+      </div>
+    </div>
+    <p class="clip-message" id="clip-message"></p>
+    <video class="clip-playback" id="clip-playback" controls playsinline preload="metadata" hidden></video>
+    <div class="anomaly-clip-list" id="anomaly-clip-list"></div>
+  </section>
+  <section class="panel xai-panel" id="explainability-panel" hidden>
+    <div class="panel-heading">
+      <div><div class="eyebrow">EXPLAINABLE ANALYSIS</div><h2>Evidence and frame timeline</h2></div>
+      <span class="media-label" id="xai-method">Optional</span>
+    </div>
+    <p class="xai-message" id="xai-message"></p>
+    <p class="xai-caveat" id="xai-caveat"></p>
+    <div class="xai-grid">
+      <section>
+        <div class="xai-subheading"><h3>Frame timeline</h3><span>Click a point to seek the original video</span></div>
+        <div class="chart-wrap xai-chart-wrap"><canvas id="frame-timeline-chart" aria-label="Frame-level projected anomaly scores"></canvas></div>
+        <div class="xai-legend"><span><i class="xai-normal"></i> Below threshold</span><span><i class="xai-anomalous"></i> At/above threshold</span></div>
+      </section>
+      <section class="xai-evidence">
+        <div class="xai-subheading"><h3>Measured segment evidence</h3></div>
+        <div class="xai-segment-list" id="xai-segment-list"></div>
+      </section>
+    </div>
+    <div class="xai-gallery-wrap">
+      <div class="xai-subheading"><h3>Grad-CAM overlays</h3><span>Representative frames from highlighted segments</span></div>
+      <div class="xai-gallery" id="xai-gallery"></div>
+    </div>
+  </section>
+  <div class="processing-summary" id="processing-summary" hidden></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/results.js') }}" defer></script>
+{% endblock %}

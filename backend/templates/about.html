@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}About the system{% endblock %}
+{% block content %}
+<section class="page-wrap page-content">
+  <div class="page-heading"><div><div class="eyebrow">ABOUT / THE TECHNOLOGY</div><h1>Amplifying abnormal events</h1><p>A practical web interface for the project's existing video anomaly detection research pipeline.</p></div></div>
+  <div class="about-hero panel"><span class="about-mark">◈</span><div><div class="eyebrow">THE OBJECTIVE</div><h2>Surface unusual activity in video, without losing the context around it.</h2><p>Sentinel AI connects a Flask application to the existing C3D feature extractor and trained anomaly detector. The web layer manages secure uploads, background inference, score visualization, and annotated evidence—it does not replace or retrain the AI model.</p></div></div>
+  <div class="about-grid">
+    <article class="panel about-card"><span class="workflow-symbol">◌</span><div class="eyebrow">01 / FEATURE EXTRACTION</div><h2>C3D video features</h2><p>The 3D convolutional network analyzes short spatiotemporal clips and produces features consumed by the existing anomaly detector. The model weights are loaded lazily and cached for reuse.</p></article>
+    <article class="panel about-card"><span class="workflow-symbol">⌁</span><div class="eyebrow">02 / ANOMALY DETECTION</div><h2>Temporal event scores</h2><p>The trained detector predicts scores over the video timeline. Its existing thresholding and smoothing logic determines the video-level classification; displayed scores are from actual inference.</p></article>
+    <article class="panel about-card"><span class="workflow-symbol">▣</span><div class="eyebrow">03 / VIDEO EVIDENCE</div><h2>Aligned output</h2><p>Model results are mapped back to video frames to generate a highlighted MP4. The source remains unchanged and is accessible separately from the processed output.</p></article>
+  </div>
+  <section class="panel workflow-detail"><div class="eyebrow">PROCESSING WORKFLOW</div><h2>Upload → validate → infer → review</h2><div class="workflow-steps"><span>Secure upload</span><b>→</b><span>Video metadata validation</span><b>→</b><span>C3D feature extraction</span><b>→</b><span>Detector inference</span><b>→</b><span>Evidence generation</span></div><p>Analysis is queued in a single background worker so the model is not repeatedly initialized per request. Job status reports real lifecycle states; no synthetic progress percentage is shown.</p></section>
+  <div class="technology-line"><span>FLASK</span><span>PYTORCH</span><span>OPENCV</span><span>C3D</span><span>SQLITE</span><span>CHART.JS</span></div>
+</section>
+{% endblock %}

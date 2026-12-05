@@ -6,7 +6,6 @@ from os import path
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
-import pytorch_wrapper as pw
 import torch
 from PyQt5.QtCore import Qt, QUrl
 from PyQt5.QtGui import QIcon, QPalette
@@ -15,12 +14,10 @@ from PyQt5.QtMultimediaWidgets import QVideoWidget
 from PyQt5.QtWidgets import QApplication, QWidget, QPushButton, QHBoxLayout, QVBoxLayout, QLabel, \
     QSlider, QStyle, QSizePolicy, QFileDialog, QProgressBar
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
-from tqdm import tqdm
 
-from data_loader import SingleVideoIter
+from backend.inference import iter_video_clips, validate_video
 from feature_extractor import to_segments
 from network.TorchUtils import TorchModel
-from network.anomaly_detector_model import AnomalyDetector
 from network.c3d import C3D
 from utils.utils import build_transforms
 
@@ -33,10 +30,10 @@ def get_args():
                         help='path to the 3d model for feature extraction')
     parser.add_argument('--feature_method',
                         default='c3d',
-                        choices=['c3d', 'mfnet'],
+                        choices=['c3d'],
                         help='method to use for feature extraction')
     parser.add_argument('--ad_model',
-                        default="exps\models\epoch_20000.pt",
+                        default=path.join("exps", "models", "epoch_20000.pt"),
                         help="path to the trained AD model")
     parser.add_argument('--n_segments',
                         type=int,
@@ -46,7 +43,7 @@ def get_args():
     return parser.parse_args()
 
 
-def load_models(feature_extractor_path, ad_model_path, features_method='c3d', device='cuda'):
+def load_models(feature_extractor_path, ad_model_path, features_method='c3d', device=None):
     """
     Loads both feature extractor and anomaly detector from the given paths
     :param feature_extractor_path: path of the features extractor weights to load
@@ -55,8 +52,12 @@ def load_models(feature_extractor_path, ad_model_path, features_method='c3d', de
     :param device: device to use for the models
     :return: anomaly_detector, feature_extractor
     """
-    assert path.exists(feature_extractor_path)
-    assert path.exists(ad_model_path)
+    if not path.isfile(feature_extractor_path):
+        raise FileNotFoundError(f"Feature extractor weights not found: {feature_extractor_path}")
+    if not path.isfile(ad_model_path):
+        raise FileNotFoundError(f"Anomaly detector checkpoint not found: {ad_model_path}")
+    if device is None:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     feature_extractor, anomaly_detector = None, None
 
@@ -83,7 +84,7 @@ def figure2opencv(figure):
     return img
 
 
-def features_extraction(video_path, model, device, batch_size=1, frame_stride=1, clip_length=16, n_segments=32, bar=None):
+def features_extraction(video_path, model, device, batch_size=1, frame_stride=1, clip_length=16, n_segments=32, bar=None, feature_method='c3d'):
     """
     Extracts features of the video. The returned features will be returned after averaging over the required number of
     video segments.
@@ -96,36 +97,46 @@ def features_extraction(video_path, model, device, batch_size=1, frame_stride=1,
     :param n_segments: how many chunks the video should be divided into
     :return: features list (n_segments, feature_dim), usually (32, 4096) as in the original paper
     """
-    data_loader = SingleVideoIter(clip_length=clip_length,
-                                  frame_stride=frame_stride,
-                                  video_path=video_path,
-                                  video_transform=build_transforms(mode=args.feature_method),
-                                  return_label=False)
-    data_iter = torch.utils.data.DataLoader(data_loader,
-                                            batch_size=batch_size,
-                                            shuffle=False,
-                                            num_workers=0,  # 4, # change this part accordingly
-                                            pin_memory=True)
-
-    logging.info("Extracting features...")
-    features = torch.tensor([])
-
+    if batch_size <= 0 or n_segments <= 0:
+        raise ValueError("Batch size and segment count must be positive")
+    metadata = validate_video(video_path)
+    clips_per_video = (metadata["frame_count"] + clip_length * frame_stride - 1) // (clip_length * frame_stride)
     if bar is not None:
-        bar.setRange(0, len(data_iter))
+        bar.setRange(0, clips_per_video)
+
+    transform = build_transforms(mode=feature_method)
+    pending_clips = []
+    feature_batches = []
+    clip_count = 0
 
     with torch.no_grad():
-        for i, data in tqdm(enumerate(data_iter)):
-            outputs = model(data.to(device)).detach().cpu()
-            features = torch.cat([features, outputs])
+        for clip in iter_video_clips(video_path, clip_length, frame_stride):
+            pending_clips.append(transform(torch.from_numpy(clip)))
+            if len(pending_clips) == batch_size:
+                outputs = model(torch.stack(pending_clips).to(device))
+                if outputs.ndim != 2 or outputs.shape[1] != 4096:
+                    raise ValueError("C3D must return 4,096-dimensional clip features")
+                feature_batches.append(outputs.detach().cpu().numpy())
+                pending_clips = []
+                clip_count += batch_size
+                if bar is not None:
+                    bar.setValue(clip_count)
 
+        if pending_clips:
+            outputs = model(torch.stack(pending_clips).to(device))
+            if outputs.ndim != 2 or outputs.shape[1] != 4096:
+                raise ValueError("C3D must return 4,096-dimensional clip features")
+            feature_batches.append(outputs.detach().cpu().numpy())
+            clip_count += len(pending_clips)
             if bar is not None:
-                bar.setValue(i + 1)
+                bar.setValue(clip_count)
 
-    features = features.numpy()
-    return to_segments(features, n_segments)
+    if not feature_batches:
+        raise ValueError("No decodable video frames were found")
+    return to_segments(np.concatenate(feature_batches, axis=0), n_segments)
 
 
-def ad_prediction(model, features, device='cuda'):
+def ad_prediction(model, features, device=None):
     """
     Creates frediction for the given feature vectors
     :param model: model to use for anomaly detection
@@ -134,7 +145,9 @@ def ad_prediction(model, features, device='cuda'):
     :return: anomaly predictions for the video segments
     """
     logging.info(f"Performing anomaly detection...")
-    features = torch.tensor(features).to(device)
+    if device is None:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    features = torch.as_tensor(features, dtype=torch.float32, device=device)
     with torch.no_grad():
         preds = model(features)
 
@@ -245,7 +258,8 @@ class Window(QWidget):
                                            model=feature_extractor,
                                            device=self.device,
                                            n_segments=args.n_segments,
-                                           bar=self.pbar)
+                                           bar=self.pbar,
+                                           feature_method=args.feature_method)
 
             self.y_pred = ad_prediction(model=anomaly_detector,
                                    features=features,

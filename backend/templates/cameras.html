@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Camera Management{% endblock %}
+{% block content %}
+<section class="page-wrap page-content cameras-page" id="camera-management"
+  data-cameras-url="{{ url_for('live_monitoring_api.list_cameras') }}">
+  <div class="page-heading">
+    <div><div class="eyebrow">LIVE / CONFIGURATION</div><h1>Camera Management</h1>
+      <p>Add a webcam device index or an IP/RTSP stream. Stream credentials are encrypted at rest and never returned to the browser.</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for('main.live_monitoring') }}">← Live Monitoring</a>
+  </div>
+  <div class="camera-admin-layout">
+    <section class="panel camera-form-panel">
+      <div class="panel-heading"><div><div class="eyebrow">CAMERA CONFIGURATION</div><h2 id="camera-form-title">Add a camera</h2></div></div>
+      <form id="camera-form" autocomplete="off">
+        <input id="camera-id" type="hidden">
+        <label>Camera name<input id="camera-name" name="name" required maxlength="100" placeholder="Front entrance"></label>
+        <label>Source or stream URL<input id="camera-source" name="source" type="password" autocomplete="new-password" required maxlength="4096" placeholder="0 or rtsp://&lt;camera-ip&gt;:&lt;port&gt;/&lt;path&gt;"></label>
+        <p class="form-help">Use a device index such as <code>0</code> for a local camera. RTSP URLs may use placeholders; do not put real credentials in shared screenshots.</p>
+        <label>Username (optional)<input id="camera-username" name="username" type="password" autocomplete="new-password"></label>
+        <label>Password (optional)<input id="camera-password" name="password" type="password" autocomplete="new-password"></label>
+        <label>Location<input id="camera-location" name="location" maxlength="200" placeholder="Building A · Lobby"></label>
+        <div class="camera-form-grid">
+          <label>Scoring samples / sec<input id="camera-sampling-fps" type="number" min="0.1" max="30" step="0.1" value="2" required></label>
+          <label>Raw score threshold<input id="camera-threshold" type="number" min="0" max="1" step="0.001" value="0.05" required></label>
+          <label>Persistence samples<input id="camera-persistence" type="number" min="1" max="30" step="1" value="3" required></label>
+          <label>Alert cooldown (sec)<input id="camera-cooldown" type="number" min="0" max="3600" step="1" value="30" required></label>
+          <label>Pre-event clip (sec)<input id="camera-pre-event" type="number" min="0" max="10" step="0.5" value="3" required></label>
+          <label>Post-event clip (sec)<input id="camera-post-event" type="number" min="0" max="30" step="0.5" value="3" required></label>
+        </div>
+        <label>Recording mode<select id="camera-recording-mode"><option value="off">Off</option><option value="events">Anomaly events only</option><option value="continuous">Continuous + anomaly event clips</option></select></label>
+        <label class="camera-check"><input id="camera-alerts-enabled" type="checkbox" checked><span><strong>Enable alert sound</strong><small>Events are stored regardless; this controls dashboard sound notifications.</small></span></label>
+        <label class="camera-check camera-clear-credentials" hidden><input id="camera-clear-credentials" type="checkbox"><span><strong>Clear saved credentials</strong><small>Leave username and password blank to retain existing credentials.</small></span></label>
+        <p class="form-help camera-edit-help" id="camera-edit-help" hidden>For security, the saved source and credentials are not returned. Leave source blank to keep the current stream address.</p>
+        <div class="camera-form-actions"><button class="button button-primary" id="save-camera" type="submit">Add camera</button>
+          <button class="button button-secondary" id="cancel-camera-edit" type="button" hidden>Cancel edit</button></div>
+        <div class="live-feedback" id="camera-form-feedback" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+    <section class="panel camera-list-panel">
+      <div class="panel-heading"><div><div class="eyebrow">CONFIGURED SOURCES</div><h2>Cameras</h2></div><span class="badge badge-muted" id="camera-list-count">0</span></div>
+      <p class="form-help">Maximum concurrent analysis is configured by <code>MAX_CONCURRENT_CAMERAS</code>. Monitoring uses a shared serialized model worker.</p>
+      <div class="camera-management-list" id="camera-management-list"></div>
+    </section>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/cameras.js') }}" defer></script>{% endblock %}

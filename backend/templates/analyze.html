@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Analyze video{% endblock %}
+{% block content %}
+<section class="page-wrap page-content narrow-content">
+  <div class="page-heading">
+    <div><div class="eyebrow">VIDEO INTELLIGENCE / NEW ANALYSIS</div><h1>Analyze a video</h1><p>Upload a clip to run it through the existing C3D and anomaly detection models.</p></div>
+  </div>
+  <div class="analyze-layout">
+    <section class="panel upload-panel">
+      <div class="panel-heading"><div><div class="eyebrow">SOURCE VIDEO</div><h2>Select a video file</h2></div><span class="step-chip">STEP 01</span></div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a video to analyze">
+        <input id="video-input" type="file" accept=".mp4,.avi,.mov,.mkv,.mpeg,.mpeg4,.mpg,video/*" hidden>
+        <div class="dropzone-content" id="dropzone-empty">
+          <span class="upload-symbol">⇧</span><strong>Drop your video here</strong><span>or <button class="browse-button" id="browse-button" type="button">browse files</button></span>
+          <small>MP4, AVI, MOV, MKV · Maximum 200 MiB</small>
+        </div>
+        <div class="file-preview" id="file-preview" hidden>
+          <video id="local-preview" controls muted playsinline></video>
+          <div class="file-details"><span class="file-icon">▣</span><span><strong id="file-name"></strong><small id="file-meta">Reading video metadata…</small></span><button type="button" id="remove-file" class="icon-button" aria-label="Remove selected file">×</button></div>
+        </div>
+      </div>
+      <div class="upload-hint"><span class="info-icon">i</span><span>Files are validated before processing. Your original video is preserved and stored separately from the generated result.</span></div>
+      <label class="explain-option" for="explainability-input">
+        <input id="explainability-input" type="checkbox">
+        <span><strong>Generate explainability evidence</strong><small>Optional frame timeline and C3D Grad-CAM overlays; adds processing time.</small></span>
+      </label>
+      <div class="form-actions"><span class="privacy-note">Secure, private processing</span><button class="button button-primary" id="analyze-button" type="button" disabled>Upload &amp; analyze <span aria-hidden="true">→</span></button></div>
+      <div class="processing-state" id="processing-state" hidden aria-live="polite">
+        <span class="processing-spinner"></span><div><strong id="processing-title">Preparing analysis…</strong><p id="processing-message">Waiting for the server.</p></div>
+      </div>
+      <div class="alert-box" id="upload-error" role="alert" hidden></div>
+    </section>
+    <aside class="panel analysis-info">
+      <div class="eyebrow">ANALYSIS PIPELINE</div><h2>What happens next?</h2>
+      <div class="pipeline-list">
+        <div><span class="pipeline-step">1</span><span><strong>Validate</strong><small>Format, file size and video metadata</small></span></div>
+        <div><span class="pipeline-step">2</span><span><strong>Extract features</strong><small>C3D spatiotemporal video features</small></span></div>
+        <div><span class="pipeline-step">3</span><span><strong>Score events</strong><small>Existing trained anomaly detector</small></span></div>
+        <div><span class="pipeline-step">4</span><span><strong>Generate evidence</strong><small>Annotated video and score timeline</small></span></div>
+      </div>
+      <p class="system-note">Processing status reflects the real background job state. The inference pipeline does not expose fabricated percentage progress.</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/upload.js') }}" defer></script>{% endblock %}

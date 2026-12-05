@@ -1,4 +1,3 @@
-import logging
 import os
 import random
 from os import path
@@ -23,6 +22,8 @@ class FeaturesLoader(data.Dataset):
         self.features_list_normal, self.features_list_anomaly = FeaturesLoader._get_features_list(
             features_path=self.features_path,
             annotation_path=annotation_path)
+        if not self.features_list_normal or not self.features_list_anomaly:
+            raise ValueError("Training annotations must include normal and anomalous videos")
 
         self.normal_i, self.anomalous_i = 0, 0
 
@@ -36,16 +37,7 @@ class FeaturesLoader(data.Dataset):
         return self.bucket_size * 2
 
     def __getitem__(self, index):
-        succ = False
-        while not succ:
-            try:
-                feature, label = self.get_feature(index)
-                succ = True
-            except Exception as e:
-                index = np.random.choice(range(0, self.__len__()))
-                logging.warning("VideoIter:: ERROR!! (Force using another index:\n{})\n{}".format(index, e))
-
-        return feature, label
+        return self.get_feature(index)
 
     def get_existing_features(self):
         res = []
@@ -76,16 +68,21 @@ class FeaturesLoader(data.Dataset):
 
     @staticmethod
     def _get_features_list(features_path, annotation_path):
-        assert os.path.exists(features_path)
+        if not os.path.isdir(features_path):
+            raise FileNotFoundError("Feature directory does not exist: {}".format(features_path))
         features_list_normal = []
         features_list_anomaly = []
         with open(annotation_path, 'r') as f:
             lines = f.read().splitlines(keepends=False)
             for line in lines:
                 items = line.split()
+                if not items:
+                    continue
                 file = items[0].split('.')[0]
                 file = file.replace('/', os.sep)
                 feature_path = os.path.join(features_path, file)
+                if not os.path.isfile(feature_path + ".txt"):
+                    raise FileNotFoundError("Feature file does not exist: {}.txt".format(feature_path))
                 if 'Normal' in feature_path:
                     features_list_normal.append(feature_path)
                 else:
@@ -106,20 +103,14 @@ class FeaturesLoaderVal(data.Dataset):
         self.features_list = FeaturesLoaderVal._get_features_list(
             features_path=features_path,
             annotation_path=annotation_path)
+        if not self.features_list:
+            raise ValueError("Validation annotations do not contain any videos")
 
     def __len__(self):
         return len(self.features_list)
 
     def __getitem__(self, index):
-        succ = False
-        while not succ:
-            try:
-                data = self.get_feature(index)
-                succ = True
-            except Exception as e:
-                logging.warning("VideoIter:: ERROR!! (Force using another index:\n{})\n{}".format(index, e))
-
-        return data
+        return self.get_feature(index)
 
     def get_feature(self, index):
         feature_subpath, start_end_couples, length = self.features_list[index]
@@ -128,13 +119,18 @@ class FeaturesLoaderVal(data.Dataset):
 
     @staticmethod
     def _get_features_list(features_path, annotation_path):
-        assert os.path.exists(features_path)
+        if not os.path.isdir(features_path):
+            raise FileNotFoundError("Feature directory does not exist: {}".format(features_path))
         features_list = []
         with open(annotation_path, 'r') as f:
             lines = f.read().splitlines(keepends=False)
             for line in lines:
                 start_end_couples = []
                 items = line.split()
+                if not items:
+                    continue
+                if len(items) < 6:
+                    raise ValueError("Validation annotation must contain four frame boundaries")
                 anomalies_frames = [int(x) for x in items[3:]]
                 start_end_couples.append([anomalies_frames[0], anomalies_frames[1]])
                 start_end_couples.append([anomalies_frames[2], anomalies_frames[3]])
@@ -142,7 +138,11 @@ class FeaturesLoaderVal(data.Dataset):
                 file = items[0].split('.')[0]
                 file = file.replace('/', os.sep)
                 feature_path = os.path.join(features_path, file)
+                if not os.path.isfile(feature_path + ".txt"):
+                    raise FileNotFoundError("Feature file does not exist: {}.txt".format(feature_path))
                 length = int(items[1])
+                if length <= 0:
+                    raise ValueError("Video length in validation annotations must be positive")
 
                 features_list.append((feature_path, start_end_couples, length))
 

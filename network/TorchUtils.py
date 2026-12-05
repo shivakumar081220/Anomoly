@@ -68,6 +68,9 @@ class TorchModel(nn.Module):
     def register_callback(self, callback_fn):
         self.callbacks.append(callback_fn)
 
+    def forward(self, *inputs, **kwargs):
+        return self.model(*inputs, **kwargs)
+
     # ---------------------------------------------
     def data_parallel(self):
         self.is_data_parallel = True
@@ -111,26 +114,101 @@ class TorchModel(nn.Module):
     ):
         criterion = criterion.to(self.device)
         self.notify_callbacks("on_training_start", epochs)
+        try:
+            for epoch in range(epoch_start + 1, epochs + 1):
+                train_loss = self.do_epoch(
+                    criterion=criterion,
+                    optimizer=optimizer,
+                    data_iter=train_iter,
+                    epoch=epoch,
+                )
 
-        for epoch in range(epoch_start + 1, epochs + 1):
-            train_loss = self.do_epoch(
-                criterion=criterion,
-                optimizer=optimizer,
-                data_iter=train_iter,
-                epoch=epoch,
-            )
+                if save_every and network_model_path_base and epoch % save_every == 0:
+                    checkpoint_path = os.path.join(
+                        network_model_path_base,
+                        f"epoch_{epoch}.pt",
+                    )
+                    logging.info(f"Saving model: {checkpoint_path}")
+                    self.save(checkpoint_path)
 
-            if save_every and network_model_path_base and epoch % save_every == 0:
-                path = os.path.join(network_model_path_base, f"epoch_{epoch}.pt")
-                logging.info(f"Saving model: {path}")
-                self.save(path)
+                val_loss = None
+                if eval_iter is not None and evaluate_every and epoch % evaluate_every == 0:
+                    val_loss = self.evaluate(criterion, eval_iter)
 
-            val_loss = None
-            if eval_iter and evaluate_every and epoch % evaluate_every == 0:
-                val_loss = self.evaluate(criterion, eval_iter)
+                self.notify_callbacks(
+                    "on_training_iteration_end", train_loss, val_loss
+                )
+        finally:
+            self.notify_callbacks("on_training_end", self)
 
+    def do_epoch(self, criterion, optimizer, data_iter, epoch):
+        self.train()
+        iterations = len(data_iter)
+        if iterations == 0:
+            raise ValueError("Training data loader is empty")
+        self.notify_callbacks("on_epoch_start", epoch, iterations)
+        losses = []
+
+        for iteration, batch in enumerate(data_iter):
+            inputs, targets = batch
+            inputs = inputs.to(self.device)
+            targets = targets.to(self.device)
+            optimizer.zero_grad()
+            outputs = self(inputs)
+            loss = criterion(outputs, targets)
+            if not torch.isfinite(loss).all():
+                raise RuntimeError("Training loss is NaN or infinite")
+            loss.backward()
+            optimizer.step()
+
+            loss_value = float(loss.detach().item())
+            losses.append(loss_value)
+            self.iteration += 1
             self.notify_callbacks(
-                "on_training_iteration_end", train_loss, val_loss
+                "on_epoch_step",
+                self.iteration,
+                iteration,
+                loss_value,
             )
 
-        self.no
+        epoch_loss = sum(losses) / len(losses)
+        self.notify_callbacks("on_epoch_end", epoch_loss)
+        return epoch_loss
+
+    def evaluate(self, criterion, data_iter):
+        iterations = len(data_iter)
+        if iterations == 0:
+            raise ValueError("Evaluation data loader is empty")
+        was_training = self.training
+        self.eval()
+        self.notify_callbacks("on_evaluation_start", iterations)
+        losses = []
+        try:
+            with torch.no_grad():
+                for iteration, batch in enumerate(data_iter):
+                    inputs, targets = batch
+                    inputs = inputs.to(self.device)
+                    targets = targets.to(self.device)
+                    outputs = self(inputs)
+                    loss = criterion(outputs, targets)
+                    if not torch.isfinite(loss).all():
+                        raise RuntimeError("Evaluation loss is NaN or infinite")
+
+                    loss_value = float(loss.item())
+                    losses.append(loss_value)
+                    self.notify_callbacks(
+                        "on_evaluation_step",
+                        iteration,
+                        outputs,
+                        targets,
+                        loss_value,
+                    )
+        finally:
+            self.train(was_training)
+            self.notify_callbacks("on_evaluation_end")
+
+        return sum(losses) / len(losses)
+
+    def save(self, model_path):
+        os.makedirs(os.path.dirname(os.path.abspath(model_path)), exist_ok=True)
+        torch.save(self.model, model_path)
