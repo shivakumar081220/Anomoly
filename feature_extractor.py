@@ -15,11 +15,11 @@ from utils.utils import build_transforms, register_logger, get_torch_device
 def get_args():
 	parser = argparse.ArgumentParser(description="PyTorch Video Classification Parser")
 	# io
-	parser.add_argument('--dataset_path', default='C:\\Users\\Kapil\\Downloads\\Project\\Example Project 1\\dataset\\Tampering',
+	parser.add_argument('--dataset_path', default='dataset/test videos',
 						help="path to dataset")
 	parser.add_argument('--clip-length', type=int, default=16,
 						help="define the length of each input sample.")
-	parser.add_argument('--num_workers', type=int, default=32,
+	parser.add_argument('--num_workers', type=int, default=0,
 						help="define the number of workers used for loading the videos")
 	parser.add_argument('--frame-interval', type=int, default=1,
 						help="define the sampling interval between frames.")
@@ -42,7 +42,7 @@ def get_args():
 						choices=['c3d', 'i3d', 'mfnet'])
 	parser.add_argument('--pretrained_3d',
 						type=str,
-						default='C:\\Users\\Kapil\\Downloads\\Project\\Example Project 1\\c3d.pickle',
+						default='c3d.pickle',
 						help="load default 3D pretrained model.")
 
 	return parser.parse_args()
@@ -55,7 +55,13 @@ def to_segments(data, num=32):
 	:param data: list of features of a certain video
 	:return: list of 32 segments
 	"""
-	data = np.array(data)
+	data = np.asarray(data)
+	if data.ndim != 2 or data.shape[0] == 0:
+		raise ValueError("Expected a non-empty 2D array of clip features")
+	if num <= 0:
+		raise ValueError("num must be a positive integer")
+	if not np.isfinite(data).all():
+		raise ValueError("Clip features contain NaN or infinity")
 	Segments_Features = []
 	thirty2_shots = np.round(np.linspace(0, len(data) - 1, num=num+1)).astype(int)
 	for ss, ee in zip(thirty2_shots[:-1], thirty2_shots[1:]):
@@ -64,10 +70,9 @@ def to_segments(data, num=32):
 		else:
 			temp_vect = data[ss:ee, :].mean(axis=0)
 
-		temp_vect = temp_vect / np.linalg.norm(temp_vect)
-		if np.linalg.norm == 0:
-			logging.error("Feature norm is 0")
-			exit()
+		norm = np.linalg.norm(temp_vect)
+		if norm > 0:
+			temp_vect = temp_vect / norm
 		if len(temp_vect) != 0:
 			Segments_Features.append(temp_vect.tolist())
 
@@ -125,14 +130,17 @@ class FeaturesWriter:
 
 
 def read_features(file_path):
-	if not path.exists(file_path):
-		raise Exception(f"Feature doesn't exist: {file_path}")
-	features = None
+	if not path.isfile(file_path):
+		raise FileNotFoundError(f"Feature file does not exist: {file_path}")
 	with open(file_path, 'r') as fp:
-		data = fp.read().splitlines(keepends=False)
-		features = np.zeros((len(data), 4096))
-		for i, line in enumerate(data):
-			features[i, :] = [float(x) for x in line.split(' ')]
+		lines = fp.read().splitlines()
+	if not lines:
+		raise ValueError(f"Feature file is empty: {file_path}")
+	features = np.asarray([[float(value) for value in line.split()] for line in lines])
+	if features.ndim != 2 or features.shape[1] != 4096:
+		raise ValueError(f"Expected 4,096 values per feature row in {file_path}")
+	if not np.isfinite(features).all():
+		raise ValueError(f"Features contain NaN or infinity: {file_path}")
 
 	return torch.from_numpy(features).float()
 
@@ -157,6 +165,10 @@ def main():
 	device = get_torch_device()
 
 	args = get_args()
+	if args.clip_length <= 0 or args.frame_interval <= 0 or args.batch_size <= 0:
+		raise ValueError("Clip length, frame interval, and batch size must be positive")
+	if args.num_workers < 0 or args.log_every <= 0:
+		raise ValueError("Worker count must be non-negative and log interval must be positive")
 	register_logger(log_file=args.log_file)
 
 	cudnn.benchmark = True
@@ -167,6 +179,8 @@ def main():
 												args.batch_size,
 												args.num_workers,
 												args.model_type)
+	if len(data_loader) == 0:
+		raise ValueError("No complete video clips were found for feature extraction")
 
 	network = load_feature_extractor(args.model_type, args.pretrained_3d, device).eval()
 

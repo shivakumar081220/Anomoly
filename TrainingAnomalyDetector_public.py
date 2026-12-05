@@ -47,6 +47,8 @@ def get_args():
 
 if __name__ == "__main__":
     args = get_args()
+    if args.feature_dim != 4096:
+        raise ValueError("The C3D feature extractor produces exactly 4,096 values per segment")
 
     # Register directories
     register_logger(log_file=args.log_file)
@@ -70,14 +72,15 @@ if __name__ == "__main__":
     epoch_start = 0
 
     # Model
-    if args.checkpoint is not None and path.exists(args.checkpoint):
-        network = AnomalyDetector(args.feature_dim)
+    if args.checkpoint is not None:
+        if not path.isfile(args.checkpoint):
+            raise FileNotFoundError("Training checkpoint not found: {}".format(args.checkpoint))
         epoch_start, model = TorchModel.load_model(args.checkpoint)
     else:
-        network = AnomalyDetector(args.feature_dim)
-        model = TorchModel(network)
+        model = TorchModel(AnomalyDetector(args.feature_dim))
 
     model = model.to(device).train()
+    network = model.model
     # Training parameters
     """
     In the original paper:
@@ -94,10 +97,13 @@ if __name__ == "__main__":
     model.register_callback(TensorBoardCallback(tb_writer=tb_writer))
 
     # Training
-    model.fit(train_iter=train_iter,
-              criterion=criterion,
-              optimizer=optimizer,
-              epochs=args.epochs,
-              epoch_start=epoch_start,
-              network_model_path_base=models_dir,
-              save_every=args.save_every)
+    try:
+        model.fit(train_iter=train_iter,
+                  criterion=criterion,
+                  optimizer=optimizer,
+                  epochs=args.epochs,
+                  epoch_start=epoch_start,
+                  network_model_path_base=models_dir,
+                  save_every=args.save_every)
+    finally:
+        tb_writer.close()

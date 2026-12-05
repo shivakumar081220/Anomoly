@@ -1,11 +1,10 @@
-import logging
 import os
-import pickle
-import sys
 
-import numpy as np
 import torch.utils.data as data
 from torchvision.datasets.video_utils import VideoClips
+
+
+SUPPORTED_VIDEO_EXTENSIONS = {".avi", ".mkv", ".mov", ".mp4", ".mpeg", ".mpeg4", ".mpg"}
 
 
 class VideoIter(data.Dataset):
@@ -69,38 +68,24 @@ class VideoIter(data.Dataset):
         return len(self.video_clips)
 
     def __getitem__(self, index):
-        succ = False
-        while not succ:
-            try:
-                batch = self.getitem_from_raw_video(index)
-                succ = True
-            except Exception as e:
-                index = np.random.choice(range(0, self.__len__()))
-                trace_back = sys.exc_info()[2]
-                line = trace_back.tb_lineno
-                logging.warning(f"VideoIter:: ERROR (line number {line}) !! (Force using another index:\n{index})\n{e}")
-
-        return batch
+        return self.getitem_from_raw_video(index)
 
     def _get_video_list(self, dataset_path):
         # features_path = r'anomaly_features'
         # existing_features = np.concatenate(
         #     [[file.split('.')[0] for file in files] for path, subdirs, files in os.walk(features_path)])
         # print(len(existing_features))
-        assert os.path.exists(dataset_path), "VideoIter:: failed to locate: `{}'".format(dataset_path)
+        if not dataset_path or not os.path.exists(dataset_path):
+            raise FileNotFoundError("Video dataset path does not exist: {}".format(dataset_path))
         vid_list = []
-        # skp = 0
         for path, subdirs, files in os.walk(dataset_path):
             for name in files:
-                if 'mp4' not in name:
+                if os.path.splitext(name)[1].lower() not in SUPPORTED_VIDEO_EXTENSIONS:
                     continue
-                # if name.split('.')[0] in existing_features:
-                    # print(f"Skipping {name}")
-                    # skp += 1
-                    # continue
                 vid_list.append(os.path.join(path, name))
 
-        # print(f"Skipped {skp}")
+        if not vid_list:
+            raise ValueError("No supported video files found under: {}".format(dataset_path))
         return vid_list
 
 
@@ -114,6 +99,8 @@ class SingleVideoIter(VideoIter):
         super(SingleVideoIter, self).__init__(clip_length, frame_stride, video_path, video_transform, return_label)
 
     def _get_video_list(self, dataset_path):
+        if not os.path.isfile(dataset_path):
+            raise FileNotFoundError("Video file does not exist: {}".format(dataset_path))
         return [dataset_path]
 
     def __getitem__(self, idx):

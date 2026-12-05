@@ -1,0 +1,124 @@
+.main-nav { gap: 16px; }
+.main-nav a { white-space: nowrap; font-size: 12px; }
+.live-page, .cameras-page, .events-page { min-width: 0; }
+.live-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.live-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 14px; margin-bottom: 14px; }
+.live-controls label, .event-filters label { display: grid; gap: 5px; min-width: 130px; color: var(--muted); font-size: 10px; }
+.live-controls .live-search { flex: 1 1 210px; }
+.live-controls input, .live-controls select, .event-filters input, .event-filters select, .camera-form-panel input, .camera-form-panel select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; outline: none; color: var(--text); background: #0c1625; font: inherit; font-size: 12px; }
+.live-controls input:focus, .live-controls select:focus, .event-filters input:focus, .event-filters select:focus, .camera-form-panel input:focus, .camera-form-panel select:focus { border-color: var(--cyan); }
+.live-controls .button { min-height: 38px; }
+.live-feedback { min-height: 0; margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+.live-feedback.is-error { color: #ff9a9e; }
+.live-camera-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 13px; }
+.live-camera-card { min-width: 0; overflow: hidden; padding: 13px; border-left: 3px solid var(--subtle); }
+.live-camera-card.status-normal { border-left-color: var(--green); }
+.live-camera-card.status-suspicious { border-left-color: var(--amber); }
+.live-camera-card.status-anomaly { border-left-color: var(--red); }
+.live-camera-card.status-disconnected { border-left-color: #68758a; }
+.live-camera-heading, .camera-admin-heading, .live-event-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.live-camera-heading h2, .live-event-heading h2 { overflow-wrap: anywhere; font-size: 15px; }
+.live-camera-heading small, .camera-admin-heading small { display: block; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.live-status-badge { flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; color: #b7c3d3; background: rgba(130,145,165,.13); font-size: 9px; font-weight: 750; letter-spacing: .06em; }
+.status-normal .live-status-badge, .status-enabled { color: #89e8ba; background: rgba(37,131,92,.16); }
+.status-suspicious .live-status-badge { color: #f3d28b; background: rgba(145,105,34,.2); }
+.status-anomaly .live-status-badge { color: #ff9a9e; background: rgba(154,49,59,.2); }
+.live-preview-wrap { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; margin: 11px 0; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: #070d16; }
+.live-preview { width: 100%; height: 100%; object-fit: contain; }
+.live-preview.feed-unavailable { opacity: .2; }
+.live-preview-unavailable { display: grid; place-items: center; width: 100%; min-height: 150px; padding: 14px; color: var(--subtle); background: #070d16; text-align: center; font-size: 11px; }
+.live-tag { position: absolute; top: 9px; left: 9px; padding: 4px 7px; border-radius: 5px; color: #fff; background: rgba(173,43,53,.86); font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.live-measurements { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.live-metric { min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 7px; background: rgba(10,18,31,.38); }
+.live-metric small, .live-metric strong { display: block; overflow-wrap: anywhere; }
+.live-metric small { color: var(--subtle); font-size: 8px; }
+.live-metric strong { margin-top: 3px; color: #dce8f7; font-size: 10px; }
+.live-score-caveat { display: block; margin-top: 8px; color: var(--subtle); font-size: 9px; }
+.live-camera-error { margin: 8px 0 0; color: #ff9a9e; font-size: 10px; }
+.live-camera-actions, .camera-admin-actions, .live-event-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+.live-camera-actions .button, .camera-admin-actions .button, .live-event-actions .button { min-height: 33px; padding: 0 10px; font-size: 10px; }
+.live-camera-actions .button:disabled { opacity: .45; cursor: not-allowed; }
+.live-recent-panel { margin-top: 14px; padding: 17px; }
+.live-recent-panel > .panel-heading { margin-bottom: 9px; }
+.live-recent-list { display: grid; }
+.live-recent-event { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.live-recent-event strong, .live-recent-event small { display: block; overflow-wrap: anywhere; }
+.live-recent-event strong { font-size: 11px; }
+.live-recent-event small, .live-empty-note { color: var(--muted); font-size: 10px; }
+.live-fullscreen-dialog, .live-event-dialog { width: min(1050px, calc(100% - 24px)); max-height: 90vh; padding: 18px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 14px; color: var(--text); background: #101b2b; }
+.live-fullscreen-dialog::backdrop, .live-event-dialog::backdrop { background: rgba(3,7,13,.82); backdrop-filter: blur(4px); }
+.live-fullscreen-dialog > img { display: block; width: 100%; max-height: 75vh; margin-top: 15px; object-fit: contain; background: #050a11; }
+.camera-admin-layout { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.15fr); gap: 14px; align-items: start; }
+.camera-form-panel, .camera-list-panel { min-width: 0; padding: 18px; }
+.camera-form-panel .panel-heading, .camera-list-panel .panel-heading { margin-bottom: 13px; }
+.camera-form-panel form { display: grid; gap: 10px; }
+.camera-form-panel form > label:not(.camera-check) { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+.camera-form-panel input[type="checkbox"] { width: 16px; min-height: 16px; accent-color: var(--cyan); }
+.camera-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.camera-form-grid label { display: grid; gap: 5px; color: var(--muted); font-size: 9px; }
+.form-help { margin: 0; color: var(--subtle); font-size: 9px; line-height: 1.55; }
+.form-help code { color: #c6d6e9; }
+.camera-check { display: flex; align-items: flex-start; gap: 9px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(10,18,31,.38); cursor: pointer; }
+.camera-check input { flex: 0 0 auto; }
+.camera-check strong, .camera-check small { display: block; }
+.camera-check strong { color: var(--text); font-size: 10px; }
+.camera-check small { margin-top: 3px; color: var(--muted); font-size: 9px; }
+.camera-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.camera-management-list { display: grid; gap: 10px; }
+.camera-admin-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(10,18,31,.38); }
+.camera-admin-heading h3 { margin: 0 0 4px; font-size: 13px; overflow-wrap: anywhere; }
+.camera-admin-heading .status-disabled { color: #b5c1d0; background: rgba(112,124,142,.15); }
+.camera-admin-status, .camera-admin-settings { display: block; margin: 8px 0 0; color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
+.camera-admin-settings { color: var(--subtle); }
+.button-danger { color: #ff9a9e; border-color: rgba(255,119,126,.25); background: rgba(154,49,59,.12); }
+.button-danger:hover { background: rgba(154,49,59,.24); }
+.event-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; padding: 14px; margin-bottom: 13px; }
+.event-filters .button { min-height: 38px; padding: 0 10px; font-size: 10px; }
+.live-event-list { display: grid; gap: 11px; }
+.live-event-card { display: grid; grid-template-columns: minmax(170px, .45fr) minmax(0, 1fr); gap: 15px; padding: 13px; }
+.live-event-evidence { display: grid; place-items: center; min-height: 130px; overflow: hidden; border-radius: 8px; background: #070d16; }
+.live-event-evidence img { width: 100%; height: 100%; max-height: 250px; object-fit: cover; }
+.live-event-details { min-width: 0; }
+.live-event-heading { align-items: center; }
+.live-event-heading h2 { margin: 0; }
+.severity-badge { flex: 0 0 auto; padding: 4px 8px; border-radius: 99px; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
+.severity-low { color: #91e6ba; background: rgba(37,131,92,.16); }
+.severity-medium { color: #f3d28b; background: rgba(145,105,34,.2); }
+.severity-high { color: #ff9a9e; background: rgba(154,49,59,.2); }
+.live-event-location, .live-event-time, .live-event-score { margin: 6px 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.live-event-score { color: #d5e0ee; }
+.live-event-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.live-event-dialog video { display: block; width: 100%; max-height: 65vh; margin: 14px 0; background: #050a11; }
+.live-event-dialog img { display: block; max-width: 100%; max-height: 55vh; margin: 12px 0; object-fit: contain; }
+.live-event-dialog p { color: var(--muted); font-size: 11px; }
+
+@media (max-width: 1180px) {
+  .topbar { gap: 12px; }
+  .main-nav { gap: 9px; }
+  .main-nav a { font-size: 10px; }
+  .topbar-action { display: none; }
+}
+@media (max-width: 900px) {
+  .camera-admin-layout { grid-template-columns: 1fr; }
+  .event-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .live-stat-grid { gap: 8px; }
+}
+@media (max-width: 680px) {
+  .main-nav { gap: 0; }
+  .live-stat-grid { grid-template-columns: 1fr 1fr; }
+  .live-controls { align-items: stretch; }
+  .live-controls label { flex: 1 1 100%; }
+  .live-camera-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-measurements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .camera-form-panel, .camera-list-panel, .live-recent-panel { padding: 13px; }
+  .camera-form-grid { grid-template-columns: 1fr 1fr; }
+  .event-filters { grid-template-columns: 1fr 1fr; }
+  .live-event-card { grid-template-columns: 1fr; }
+  .live-event-evidence { max-height: 220px; }
+  .live-recent-event { align-items: flex-start; }
+  .live-fullscreen-dialog, .live-event-dialog { padding: 12px; }
+}
+@media (max-width: 380px) {
+  .live-stat-grid { grid-template-columns: 1fr; }
+  .camera-form-grid, .event-filters { grid-template-columns: 1fr; }
+}

@@ -12,7 +12,8 @@ from network.i3d import InceptionI3d
 
 
 def load_feature_extractor(features_method, feature_extractor_path, device):
-    assert path.exists(feature_extractor_path)
+    if not path.isfile(feature_extractor_path):
+        raise FileNotFoundError(f"Feature extractor weights not found: {feature_extractor_path}")
     logging.info(f"Loading feature extractor from {feature_extractor_path}")
 
     model = None
@@ -21,7 +22,7 @@ def load_feature_extractor(features_method, feature_extractor_path, device):
     elif features_method == 'i3d':
         model = InceptionI3d(400, in_channels=3)
         model.replace_logits(157)
-        model.load_state_dict(torch.load(feature_extractor_path))
+        model.load_state_dict(torch.load(feature_extractor_path, map_location="cpu"))
     elif features_method == 'mfnet':
         model = MFNET_3D()
         model.load_state(state_dict=feature_extractor_path)
@@ -32,10 +33,11 @@ def load_feature_extractor(features_method, feature_extractor_path, device):
 
 
 def load_anomaly_detector(ad_model_path, device):
-    assert path.exists(ad_model_path)
+    if not path.isfile(ad_model_path):
+        raise FileNotFoundError(f"Anomaly detector checkpoint not found: {ad_model_path}")
     logging.info(f"Loading anomaly detector from {ad_model_path}")
 
-    anomaly_detector = TorchModel.load_model(ad_model_path).to(device)
+    anomaly_detector = TorchModel.load_model(ad_model_path)[1].to(device)
     return anomaly_detector.eval()
 
 

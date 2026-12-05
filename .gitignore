@@ -7,6 +7,15 @@ __pycache__/
 .vscode/
 .idea/
 
+# Generated web application data (retain storage directory placeholders)
+storage/uploads/*
+storage/processed/*
+storage/temp/*
+!storage/uploads/.gitkeep
+!storage/processed/.gitkeep
+!storage/temp/.gitkeep
+storage/*.sqlite3*
+
 # Large dataset and trained model
 dataset/
 c3d.pickle

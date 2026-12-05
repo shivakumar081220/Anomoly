@@ -1,4 +1,5 @@
 import itertools
+import os
 import torch
 import torch.nn as nn
 
@@ -77,24 +78,46 @@ class C3D(nn.Module):
 
         import pickle
 
-        # ---- LOAD WITH PICKLE (IMPORTANT FIX) ----
+        if not isinstance(self.pretrained, (str, bytes, os.PathLike)):
+            raise TypeError("C3D pretrained weights must be a filesystem path")
         with open(self.pretrained, "rb") as f:
             pretrained_dict = pickle.load(f)
+        if not isinstance(pretrained_dict, dict):
+            raise ValueError("C3D weights must contain a state dictionary")
 
         model_dict = self.state_dict()
 
-        loaded, skipped = 0, 0
+        loaded_keys = set()
+        skipped = 0
         for k, v in pretrained_dict.items():
             if k in model_dict and model_dict[k].shape == v.shape:
                 model_dict[k] = v
-                loaded += 1
+                loaded_keys.add(k)
             else:
                 skipped += 1
 
+        required_keys = ("conv1.weight", "fc6.weight", "fc6.bias")
+        missing_required = [key for key in required_keys if key not in pretrained_dict]
+        if missing_required:
+            raise ValueError(
+                "C3D weights are missing required tensors: {}".format(
+                    ", ".join(missing_required)
+                )
+            )
+        if any(model_dict[key].shape != pretrained_dict[key].shape for key in required_keys):
+            raise ValueError("C3D pretrained weights do not match this model architecture")
+        missing_model_keys = sorted(set(model_dict) - loaded_keys)
+        if missing_model_keys:
+            raise ValueError(
+                "C3D weights are missing compatible tensors: {}".format(
+                    ", ".join(missing_model_keys)
+                )
+            )
+
         self.load_state_dict(model_dict, strict=False)
 
-        print(f"✅ C3D pretrained weights loaded: {loaded}")
-        print(f"ℹ️ Skipped keys: {skipped}")
+        print("C3D pretrained weights loaded: {}".format(len(loaded_keys)))
+        print("Skipped incompatible keys: {}".format(skipped))
 
     # -------------------------------------
     def _init_weights(self):
