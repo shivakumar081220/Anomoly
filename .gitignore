@@ -4,13 +4,27 @@ __pycache__/
 *.py[cod]
 .env
 .env.*
+!.env.example
 .vscode/
 .idea/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+logs/*
+!logs/.gitkeep
 
 # Generated web application data (retain storage directory placeholders)
 storage/uploads/*
 storage/processed/*
 storage/temp/*
+storage/clips/*
+storage/live/*
+storage/explanations/*
+storage/evidence/*
+storage/users/*
+storage/reports/*
+storage/thumbnails/*
+storage/heatmaps/*
 !storage/uploads/.gitkeep
 !storage/processed/.gitkeep
 !storage/temp/.gitkeep
@@ -19,3 +33,8 @@ storage/*.sqlite3*
 # Large dataset and trained model
 dataset/
 c3d.pickle
+models/object_detection/*.pth
+models/activity/*.pth
+models/event_classifier/*.pt
+models/event_classifier/*.pth
+models/event_classifier/experiments/

@@ -43,6 +43,7 @@ class CameraCapacityError(LiveMonitoringError):
 
 
 def open_camera_capture(source, config):
+    camera_service.validate_camera_source(source, config)
     if isinstance(source, str) and source.isdecimal():
         source = int(source)
     if isinstance(source, int):
@@ -79,6 +80,7 @@ def open_camera_capture(source, config):
 
 
 def test_camera_connection(camera, config, capture_factory=None):
+    camera_service.validate_camera_source(camera["source"], config)
     factory = capture_factory or config.get("CAMERA_CAPTURE_FACTORY") or open_camera_capture
     capture = None
     try:
@@ -431,9 +433,12 @@ class CameraRuntime:
         with self.lock:
             if self.event_writer is not None:
                 return
-            relative = "live/events/{}/{}/clip.mp4".format(
+            relative = camera_service.live_storage_relpath(
+                self.camera,
+                "events",
                 self.camera_id,
                 event_id,
+                "clip.mp4",
             )
             path = resolve_storage_path(
                 self.manager.config["STORAGE_DIR"],
@@ -498,9 +503,11 @@ class CameraRuntime:
             self.continuous_writer = None
         if self.continuous_writer is None:
             timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            relative = "live/recordings/{}/{}.mp4".format(
+            relative = camera_service.live_storage_relpath(
+                self.camera,
+                "recordings",
                 self.camera_id,
-                timestamp,
+                timestamp + ".mp4",
             )
             path = resolve_storage_path(self.manager.config["STORAGE_DIR"], relative)
             os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -630,7 +637,12 @@ class CameraRuntime:
 
     def _start_event(self, score, detected_at, start_at, sample, feature_mean):
         event_id = str(uuid.uuid4())
-        event_directory = "live/events/{}/{}".format(self.camera_id, event_id)
+        event_directory = camera_service.live_storage_relpath(
+            self.camera,
+            "events",
+            self.camera_id,
+            event_id,
+        )
         directory_path = resolve_storage_path(
             self.manager.config["STORAGE_DIR"],
             event_directory,
@@ -761,6 +773,7 @@ class LiveMonitorManager:
         camera = camera_service.get_camera(camera_id, self.app)
         if camera is None:
             raise LookupError("Camera was not found")
+        camera_service.validate_camera_source(camera["source"], self.config)
         if not camera["enabled"]:
             raise LiveMonitoringError("Camera is disabled")
         with self.lock:
@@ -979,13 +992,16 @@ class LiveMonitorManager:
             )
             return None
 
-    def dashboard_snapshot(self):
-        cameras = camera_service.list_cameras(self.app)
+    def dashboard_snapshot(self, owner_id=None):
+        cameras = camera_service.list_cameras(self.app, owner_id=owner_id)
         statuses = {
             camera["id"]: self.get_status(camera["id"])
             for camera in cameras
         }
-        event_summary = camera_service.live_event_summary(self.app)
+        event_summary = camera_service.live_event_summary(
+            self.app,
+            owner_id=owner_id,
+        )
         active = [
             status
             for status in statuses.values()

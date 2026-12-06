@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 import torch
 
+from backend.config import Config
 from feature_extractor import to_segments
 from network.TorchUtils import TorchModel
 from network.c3d import C3D
@@ -25,7 +26,7 @@ ENTRY_THRESHOLD_CAP = 0.050
 EXIT_DELTA = 0.005
 MIN_CONSECUTIVE = 2
 MIN_ANOMALY_AREA_RATIO = 0.15
-MAX_VIDEO_SIZE_BYTES = 200 * 1024 * 1024
+MAX_VIDEO_SIZE_BYTES = Config.MAX_VIDEO_SIZE_BYTES
 SUPPORTED_VIDEO_EXTENSIONS = {
     ".avi",
     ".mkv",
@@ -36,10 +37,9 @@ SUPPORTED_VIDEO_EXTENSIONS = {
     ".mpg",
 }
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALARM_SOUND_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rename.wav")
-C3D_WEIGHTS_PATH = os.path.join(BASE_DIR, "c3d.pickle")
-DETECTOR_WEIGHTS_PATH = os.path.join(BASE_DIR, "exps", "models", "epoch_80000.pt")
+C3D_WEIGHTS_PATH = Config.C3D_WEIGHTS_PATH
+DETECTOR_WEIGHTS_PATH = Config.DETECTOR_WEIGHTS_PATH
 
 
 def validate_video(video_path, max_size_bytes=MAX_VIDEO_SIZE_BYTES):
@@ -260,7 +260,14 @@ def analyze_scores(scores):
     return scores_smooth, float(entry_threshold), bool(is_anomaly)
 
 
-def generate_video_frames(input_video, output_path, scores, threshold, is_anomaly):
+def generate_video_frames(
+    input_video,
+    output_path,
+    scores,
+    threshold,
+    is_anomaly,
+    object_detections=None,
+):
     metadata = validate_video(input_video)
     scores = np.asarray(scores, dtype=np.float64).reshape(-1)
     if scores.size == 0 or not np.isfinite(scores).all():
@@ -282,6 +289,11 @@ def generate_video_frames(input_video, output_path, scores, threshold, is_anomal
         writer.release()
         raise RuntimeError("OpenCV could not create the processed video")
 
+    detections_by_frame = {
+        int(item["frame_index"]): item
+        for item in (object_detections or [])
+        if item.get("anomaly_associated")
+    }
     frame_index = 0
     try:
         while True:
@@ -289,7 +301,8 @@ def generate_video_frames(input_video, output_path, scores, threshold, is_anomal
             if not has_frame:
                 break
             score_index = min(frame_index * len(scores) // metadata["frame_count"], len(scores) - 1)
-            if is_anomaly and scores[score_index] >= threshold:
+            is_suspicious = bool(is_anomaly and scores[score_index] >= threshold)
+            if is_suspicious:
                 cv2.rectangle(
                     frame,
                     (10, 10),
@@ -306,6 +319,40 @@ def generate_video_frames(input_video, output_path, scores, threshold, is_anomal
                     (0, 0, 255),
                     3,
                 )
+                if object_detections is not None:
+                    cv2.putText(
+                        frame,
+                        "Score {:.4f} | {:.2f}s".format(
+                            scores[score_index],
+                            frame_index / metadata["fps"],
+                        ),
+                        (30, min(82, metadata["height"] - 1)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.65,
+                        (0, 0, 255),
+                        2,
+                    )
+                    detection = detections_by_frame.get(frame_index)
+                    if detection:
+                        for item in detection["objects"]:
+                            bbox = item["bbox"]
+                            x1, y1 = bbox["x1"], bbox["y1"]
+                            x2, y2 = bbox["x2"], bbox["y2"]
+                            cv2.rectangle(frame, (x1, y1), (x2, y2), (255, 220, 0), 2)
+                            label = "{} {:.2f}".format(
+                                item["class_name"],
+                                item["confidence"],
+                            )
+                            label_y = max(15, y1 - 7)
+                            cv2.putText(
+                                frame,
+                                label,
+                                (x1, label_y),
+                                cv2.FONT_HERSHEY_SIMPLEX,
+                                0.55,
+                                (255, 220, 0),
+                                2,
+                            )
             writer.write(frame)
             frame_index += 1
     finally:

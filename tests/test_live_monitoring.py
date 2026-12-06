@@ -13,7 +13,7 @@ from cryptography.fernet import Fernet
 import backend.inference as inference
 from backend.app import create_app
 from backend.config import Config
-from backend.services import camera_service, live_monitor_service
+from backend.services import auth_service, camera_service, live_monitor_service
 from backend.utils.file_utils import resolve_storage_path
 
 
@@ -28,6 +28,8 @@ def live_app(tmp_path):
         TEMP_DIR = str(tmp_path / "storage" / "temp")
         DATABASE_PATH = str(tmp_path / "history.sqlite3")
         CAMERA_CREDENTIALS_KEY = Fernet.generate_key().decode("ascii")
+        CAMERA_ALLOWED_IPS = "192.0.2.10,192.0.2.11"
+        CAMERA_ALLOWED_PORTS = "80,443,322,554,8554"
         CAMERA_API_KEY = "test-camera-api-key"
         MAX_CONCURRENT_CAMERAS = 2
         LIVE_FEATURE_WINDOW = 1
@@ -37,13 +39,36 @@ def live_app(tmp_path):
         LIVE_DEFAULT_THRESHOLD = 0.1
 
     app = create_app(LiveTestConfig)
+    test_user = auth_service.register_user(
+        "live-test-user",
+        "live-test@example.test",
+        "Secure live test 42!",
+        app,
+    )
+    app.config["TEST_USER_ID"] = test_user["id"]
     yield app
     app.extensions["live_monitor_manager"].shutdown()
 
 
 @pytest.fixture
 def live_client(live_app):
-    return live_app.test_client()
+    client = live_app.test_client()
+    client.get("/login")
+    with client.session_transaction() as session:
+        token = session["_csrf_token"]
+    response = client.post(
+        "/login",
+        data={
+            "email": "live-test@example.test",
+            "password": "Secure live test 42!",
+            "csrf_token": token,
+        },
+    )
+    assert response.status_code == 302
+    client.get("/dashboard")
+    with client.session_transaction() as session:
+        client.environ_base["HTTP_X_CSRF_TOKEN"] = session["_csrf_token"]
+    return client
 
 
 def _create_camera(app, name="Test camera", source="0", **values):
@@ -56,7 +81,11 @@ def _create_camera(app, name="Test camera", source="0", **values):
         "cooldown_seconds": 0,
     }
     payload.update(values)
-    return camera_service.create_camera(payload, app)
+    return camera_service.create_camera(
+        payload,
+        app,
+        owner_id=app.config["TEST_USER_ID"],
+    )
 
 
 def _create_event(app, camera, **values):
@@ -77,7 +106,7 @@ def _create_event(app, camera, **values):
 def test_camera_secrets_are_encrypted_and_not_returned(live_app, live_client):
     camera = _create_camera(
         live_app,
-        source="rtsp://operator:s3cret@camera.example:554/stream",
+        source="rtsp://operator:s3cret@192.0.2.10:554/stream",
     )
     assert camera["username"] == "operator"
     assert camera["password"] == "s3cret"
@@ -106,16 +135,36 @@ def test_camera_secrets_are_encrypted_and_not_returned(live_app, live_client):
 def test_changing_camera_source_does_not_reuse_old_credentials(live_app):
     camera = _create_camera(
         live_app,
-        source="rtsp://operator:s3cret@old-camera.example/stream",
+        source="rtsp://operator:s3cret@192.0.2.10/stream",
     )
     updated = camera_service.update_camera(
         camera["id"],
-        {"source": "rtsp://new-camera.example/stream"},
+        {"source": "rtsp://192.0.2.11/stream"},
         live_app,
     )
-    assert updated["source"] == "rtsp://new-camera.example/stream"
+    assert updated["source"] == "rtsp://192.0.2.11/stream"
     assert updated["username"] == ""
     assert updated["password"] == ""
+
+
+def test_legacy_hostname_camera_can_be_updated_to_allowlisted_ip(live_app):
+    camera = _create_camera(live_app, source="rtsp://192.0.2.10/stream")
+    with sqlite3.connect(live_app.config["DATABASE_PATH"]) as connection:
+        connection.execute(
+            "UPDATE cameras SET source_value = ?, source_display = ? WHERE id = ?",
+            (
+                "rtsp://legacy-camera.example/stream",
+                "rtsp://legacy-camera.example/…",
+                camera["id"],
+            ),
+        )
+
+    updated = camera_service.update_camera(
+        camera["id"],
+        {"source": "rtsp://192.0.2.11/stream"},
+        live_app,
+    )
+    assert updated["source"] == "rtsp://192.0.2.11/stream"
 
 
 def test_camera_source_validation_and_credential_key_requirement(live_app):
@@ -124,22 +173,73 @@ def test_camera_source_validation_and_credential_key_requirement(live_app):
 
     live_app.config["CAMERA_CREDENTIALS_KEY"] = None
     with pytest.raises(camera_service.CameraConfigurationError, match="CAMERA_CREDENTIALS_KEY"):
-        _create_camera(live_app, source="rtsp://user:secret@camera.example/stream")
+        _create_camera(live_app, source="rtsp://user:secret@192.0.2.10/stream")
 
 
-def test_camera_api_restricts_non_loopback_clients(live_client):
-    denied = live_client.get(
+def test_network_camera_requires_allowlisted_literal_ip(live_app, live_client):
+    allowed = _create_camera(live_app, source="rtsp://192.0.2.10:554/stream")
+    for source in (
+        "rtsp://camera.example/stream",
+        "http://192.0.2.12/snapshot.jpg",
+        "http://192.0.2.10:22/admin",
+        "http://127.0.0.1:8080/admin",
+        "http://169.254.169.254/latest/meta-data/",
+    ):
+        with pytest.raises(camera_service.CameraConfigurationError):
+            _create_camera(live_app, source=source)
+
+    invoked = []
+
+    def capture_factory(*_args):
+        invoked.append(True)
+        raise AssertionError("A blocked camera source must not be opened")
+
+    live_app.config["CAMERA_ALLOWED_IPS"] = ""
+    response = live_client.post(
+        "/api/cameras/{}/test".format(allowed["id"]),
+        json={},
+    )
+    assert response.status_code == 400
+    with pytest.raises(camera_service.CameraConfigurationError):
+        live_monitor_service.test_camera_connection(
+            allowed,
+            live_app.config,
+            capture_factory=capture_factory,
+        )
+    with pytest.raises(camera_service.CameraConfigurationError):
+        live_app.extensions["live_monitor_manager"].start_camera(allowed["id"])
+    assert invoked == []
+
+
+def test_allowlisted_camera_ip_is_required_when_starting_saved_camera(live_app):
+    camera = _create_camera(live_app, source="rtsp://192.0.2.11/stream")
+    live_app.config["CAMERA_ALLOWED_IPS"] = "192.0.2.10"
+    with pytest.raises(camera_service.CameraConfigurationError):
+        live_app.extensions["live_monitor_manager"].start_camera(camera["id"])
+
+
+def test_camera_api_requires_user_session_even_with_legacy_api_key(
+    live_app,
+    live_client,
+):
+    anonymous = live_app.test_client()
+    denied = anonymous.get(
         "/api/cameras",
         environ_base={"REMOTE_ADDR": "192.0.2.10"},
     )
-    assert denied.status_code == 403
-    allowed = live_client.get(
+    assert denied.status_code == 401
+    key_alone = anonymous.get(
         "/api/cameras",
         headers={"X-Camera-API-Key": "test-camera-api-key"},
         environ_base={"REMOTE_ADDR": "192.0.2.10"},
     )
+    assert key_alone.status_code == 401
+    allowed = live_client.get(
+        "/api/cameras",
+        environ_base={"REMOTE_ADDR": "192.0.2.10"},
+    )
     assert allowed.status_code == 200
-    assert "camera_access" in allowed.headers.get("Set-Cookie", "")
+    assert "camera_access" not in allowed.headers.get("Set-Cookie", "")
 
 
 def test_live_pages_and_status_api_are_available(live_client):
@@ -157,7 +257,12 @@ def test_event_creation_filter_review_and_media_routes(live_app, live_client):
     event = _create_event(live_app, camera)
     assert event["id"]
 
-    relative = "live/events/{}/clip.mp4".format(camera["id"])
+    relative = camera_service.live_storage_relpath(
+        camera,
+        "events",
+        camera["id"],
+        "clip.mp4",
+    )
     clip_path = resolve_storage_path(live_app.config["STORAGE_DIR"], relative)
     os.makedirs(os.path.dirname(clip_path), exist_ok=True)
     Path(clip_path).write_bytes(b"mock-mp4")
@@ -197,10 +302,95 @@ def test_event_creation_filter_review_and_media_routes(live_app, live_client):
     assert live_client.get("/api/live/events?status=not-valid").status_code == 400
 
 
+def test_camera_events_and_artifacts_are_isolated_between_users(
+    live_app,
+    live_client,
+):
+    camera = _create_camera(live_app)
+    event = _create_event(live_app, camera)
+    evidence_path = camera_service.live_storage_relpath(
+        camera,
+        "events",
+        camera["id"],
+        "evidence.jpg",
+    )
+    clip_path = camera_service.live_storage_relpath(
+        camera,
+        "events",
+        camera["id"],
+        "clip.mp4",
+    )
+    saved_evidence = resolve_storage_path(live_app.config["STORAGE_DIR"], evidence_path)
+    saved_clip = resolve_storage_path(live_app.config["STORAGE_DIR"], clip_path)
+    os.makedirs(os.path.dirname(saved_evidence), exist_ok=True)
+    Path(saved_evidence).write_bytes(b"evidence")
+    Path(saved_clip).write_bytes(b"clip")
+    camera_service.update_live_event(
+        event["id"],
+        live_app,
+        evidence_relpath=evidence_path,
+        clip_relpath=clip_path,
+    )
+
+    other_user = auth_service.register_user(
+        "another-live-user",
+        "another-live-user@example.test",
+        "Secure second live 42!",
+        live_app,
+    )
+    other_client = live_app.test_client()
+    other_client.get("/login")
+    with other_client.session_transaction() as session:
+        token = session["_csrf_token"]
+    response = other_client.post(
+        "/login",
+        data={
+            "email": other_user["email"],
+            "password": "Secure second live 42!",
+            "csrf_token": token,
+        },
+    )
+    assert response.status_code == 302
+    other_client.get("/dashboard")
+    with other_client.session_transaction() as session:
+        other_client.environ_base["HTTP_X_CSRF_TOKEN"] = session["_csrf_token"]
+
+    forbidden_paths = (
+        "/api/cameras/" + camera["id"],
+        "/api/live/cameras/{}/status".format(camera["id"]),
+        "/api/live/cameras/{}/stream.mjpg".format(camera["id"]),
+        "/api/live/events?camera_id=" + camera["id"],
+        "/api/live/events/" + event["id"],
+        "/api/live/events/{}/thumbnail".format(event["id"]),
+        "/api/live/events/{}/clip".format(event["id"]),
+    )
+    for path in forbidden_paths:
+        assert other_client.get(path).status_code == 404
+    assert other_client.patch(
+        "/api/live/events/{}/review".format(event["id"]),
+        json={"reviewed": True},
+    ).status_code == 404
+    assert other_client.delete("/api/cameras/" + camera["id"]).status_code == 404
+    assert other_client.get("/api/cameras").json["data"]["cameras"] == []
+
+    assert live_client.get("/api/live/events/" + event["id"]).status_code == 200
+    assert live_client.get("/api/live/events/{}/clip".format(event["id"])).data == b"clip"
+    assert camera_service.get_camera(camera["id"], live_app) is not None
+
+
 def test_camera_deletion_removes_event_rows_and_live_artifacts(live_app, live_client):
     camera = _create_camera(live_app)
     event = _create_event(live_app, camera)
-    event_dir = Path(live_app.config["STORAGE_DIR"]) / "live" / "events" / camera["id"]
+    event_dir = Path(
+        resolve_storage_path(
+            live_app.config["STORAGE_DIR"],
+            camera_service.live_storage_relpath(
+                camera,
+                "events",
+                camera["id"],
+            ),
+        )
+    )
     event_dir.mkdir(parents=True)
     (event_dir / "evidence.jpg").write_bytes(b"evidence")
 
@@ -333,7 +523,12 @@ def test_live_gradcam_receives_a_stacked_rgb_clip(live_app, monkeypatch):
     )
     relative = manager.create_live_xai(
         camera,
-        "live/events/{}/test-event".format(camera["id"]),
+        camera_service.live_storage_relpath(
+            camera,
+            "events",
+            camera["id"],
+            "test-event",
+        ),
         frames,
         np.ones(4096, dtype=np.float32),
     )
@@ -454,7 +649,7 @@ def test_one_camera_failure_does_not_stop_another(live_app, monkeypatch):
     live_app.config["CAMERA_CAPTURE_FACTORY"] = (
         lambda source, _config: (
             UnavailableCapture()
-            if source == "rtsp://unavailable.example/stream"
+            if source == "rtsp://192.0.2.11/stream"
             else _FakeCapture()
         )
     )
@@ -472,7 +667,7 @@ def test_one_camera_failure_does_not_stop_another(live_app, monkeypatch):
     unavailable = _create_camera(
         live_app,
         "Unavailable",
-        "rtsp://unavailable.example/stream",
+        "rtsp://192.0.2.11/stream",
         threshold=0.9,
     )
     healthy = _create_camera(live_app, "Healthy", threshold=0.9)

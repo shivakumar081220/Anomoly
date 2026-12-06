@@ -20,6 +20,10 @@ MAX_HEATMAPS = 8
 TIMELINE_FILENAME = "frame_scores.npy"
 
 
+class InvalidTimelineDataError(RuntimeError):
+    """Raised when a stored frame-score timeline cannot be served safely."""
+
+
 def create_explainability_artifacts(
     video_path,
     models,
@@ -167,7 +171,19 @@ def load_frame_timeline(output_dir, start_frame=0, limit=1000, max_points=None):
     timeline_path = os.path.join(output_dir, TIMELINE_FILENAME)
     if not os.path.isfile(timeline_path):
         raise FileNotFoundError("Explainability timeline is not available")
-    frame_scores = np.load(timeline_path, mmap_mode="r", allow_pickle=False)
+    try:
+        frame_scores = np.load(timeline_path, mmap_mode="r", allow_pickle=False)
+    except (EOFError, ValueError) as error:
+        raise InvalidTimelineDataError(
+            "Frame timeline data is invalid"
+        ) from error
+    if (
+        frame_scores.ndim != 1
+        or frame_scores.size == 0
+        or not np.issubdtype(frame_scores.dtype, np.number)
+        or np.issubdtype(frame_scores.dtype, np.complexfloating)
+    ):
+        raise InvalidTimelineDataError("Frame timeline data is invalid")
     frame_count = int(frame_scores.shape[0])
     if max_points is not None:
         if max_points <= 0:
@@ -182,9 +198,12 @@ def load_frame_timeline(output_dir, start_frame=0, limit=1000, max_points=None):
         if start_frame < 0 or start_frame >= frame_count or limit <= 0:
             raise ValueError("Timeline range is out of bounds")
         indexes = np.arange(start_frame, min(start_frame + limit, frame_count))
+    scores = np.asarray(frame_scores[indexes], dtype=np.float32)
+    if not np.isfinite(scores).all():
+        raise InvalidTimelineDataError("Frame timeline data is invalid")
     return {
         "frame_indices": indexes.tolist(),
-        "scores": np.asarray(frame_scores[indexes], dtype=np.float32).tolist(),
+        "scores": scores.tolist(),
         "frame_count": frame_count,
     }
 

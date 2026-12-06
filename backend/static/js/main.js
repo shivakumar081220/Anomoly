@@ -1,3 +1,36 @@
+  var nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    var options = Object.assign({}, init || {});
+    var isRequest = typeof Request !== "undefined" && input instanceof Request;
+    var target = isRequest ? input.url : input;
+    var method = String(options.method || (isRequest ? input.method : "GET")).toUpperCase();
+    var url = new URL(target, window.location.href);
+    if (
+      url.origin === window.location.origin &&
+      ["POST", "PUT", "PATCH", "DELETE"].indexOf(method) !== -1
+    ) {
+      var headers = new Headers(isRequest ? input.headers : {});
+      new Headers(options.headers || {}).forEach(function (value, key) {
+        headers.set(key, value);
+      });
+      var token = document.querySelector('meta[name="csrf-token"]');
+      if (token) headers.set("X-CSRF-Token", token.content);
+      options.headers = headers;
+      options.credentials = options.credentials || "same-origin";
+    }
+    return nativeFetch(input, options).then(function (response) {
+      if (
+        response.status === 401 &&
+        url.origin === window.location.origin &&
+        url.pathname.indexOf("/api/") === 0 &&
+        window.location.pathname !== "/login"
+      ) {
+        window.location.assign("/login?expired=1");
+      }
+      return response;
+    });
+  };
+
 document.addEventListener("DOMContentLoaded", function () {
   var toggle = document.querySelector(".nav-toggle");
   var navigation = document.querySelector(".main-nav");
@@ -40,4 +73,22 @@ document.addEventListener("DOMContentLoaded", function () {
       button.disabled = false;
     }
   });
+
+  var historyFilter = document.getElementById("history-filter");
+  if (historyFilter) {
+    historyFilter.addEventListener("change", function () {
+      var filter = historyFilter.value;
+      var rows = document.querySelectorAll(".history-table tbody tr");
+      var visibleCount = 0;
+      rows.forEach(function (row) {
+        var matches = filter === "all" ||
+          row.dataset.status === filter ||
+          row.dataset.result === filter;
+        row.hidden = !matches;
+        if (matches) visibleCount += 1;
+      });
+      var empty = document.getElementById("history-filter-empty");
+      if (empty) empty.hidden = visibleCount > 0;
+    });
+  }
 });

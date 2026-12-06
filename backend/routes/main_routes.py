@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, current_app, render_template
+from flask import Blueprint, abort, current_app, g, render_template
 
 from backend.services import model_service, video_service
 
@@ -15,7 +15,9 @@ def index():
 def dashboard():
     return render_template(
         "dashboard.html",
-        summary=video_service.dashboard_summary(),
+        summary=video_service.dashboard_summary(
+            owner_id=g.current_user["id"],
+        ),
         system=model_service.get_model_status(current_app.config),
     )
 
@@ -27,7 +29,10 @@ def analyze():
 
 @main_routes.get("/results/<job_id>")
 def results(job_id):
-    record = video_service.get_analysis(job_id)
+    record = video_service.get_analysis(
+        job_id,
+        owner_id=g.current_user["id"],
+    )
     if record is None:
         abort(404)
     return render_template("results.html", job_id=record["id"])
@@ -35,7 +40,15 @@ def results(job_id):
 
 @main_routes.get("/history")
 def history():
-    return render_template("history.html", records=video_service.list_analyses())
+    return render_template(
+        "history.html",
+        records=video_service.list_analyses(owner_id=g.current_user["id"]),
+    )
+
+
+@main_routes.get("/account")
+def account():
+    return render_template("account.html")
 
 
 @main_routes.get("/live")

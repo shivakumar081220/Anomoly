@@ -1,9 +1,7 @@
 import logging
-import os
 import time
 from abc import ABC, abstractmethod
 import datetime
-import matplotlib.pyplot as plt
 
 
 class Callback(ABC):

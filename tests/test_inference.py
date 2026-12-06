@@ -459,12 +459,3 @@ def test_full_pipeline_cleans_temporary_files_when_ffmpeg_fails(
         inference.full_video_pipeline(str(synthetic_video))
 
     assert list(tmp_path.iterdir()) == [synthetic_video]
-
-
-def test_streamlit_application_starts():
-    app_testing = pytest.importorskip("streamlit.testing.v1")
-    from pathlib import Path
-
-    app_path = Path(__file__).resolve().parents[1] / "app.py"
-    result = app_testing.AppTest.from_file(str(app_path)).run()
-    assert not result.exception

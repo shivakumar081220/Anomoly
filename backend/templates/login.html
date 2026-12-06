@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="page-wrap page-content auth-page">
+  <div class="auth-card panel">
+    <div class="eyebrow">PRIVATE WORKSPACE</div>
+    <h1>Welcome back</h1>
+    <p>Sign in to access your video analyses and monitoring workspace.</p>
+    {% if registered %}<div class="auth-success" role="status">Account created. You can sign in now.</div>{% endif %}
+    {% if expired %}<div class="alert-box" role="alert">Your session expired. Sign in again to continue.</div>{% endif %}
+    {% if error %}<div class="alert-box" role="alert">{{ error }}</div>{% endif %}
+    <form class="auth-form" data-auth-form method="post" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" value="{{ email or '' }}" autocomplete="email" maxlength="254" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+      <button class="button button-primary" type="submit">Sign in</button>
+    </form>
+    <p class="auth-switch">New to ANOMOLOY? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}

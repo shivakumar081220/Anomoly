@@ -7,7 +7,7 @@ from torchvision.transforms import transforms
 from . import transforms_video
 
 
-def get_torch_device():
+def get_torch_device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 

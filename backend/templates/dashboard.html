@@ -3,7 +3,7 @@
 {% block content %}
 <section class="page-wrap page-content">
   <div class="page-heading">
-    <div><div class="eyebrow">OVERVIEW / DASHBOARD</div><h1>Analysis dashboard</h1><p>A live view of completed video analyses and model availability.</p></div>
+    <div><div class="eyebrow">OVERVIEW / DASHBOARD</div><h1>Welcome, {{ current_user.username }}</h1><p>A private view of your video analyses and model availability.</p></div>
     <a class="button button-primary" href="{{ url_for('main.analyze') }}">＋ New analysis</a>
   </div>
   <div class="stat-grid">
@@ -37,6 +37,21 @@
       <p class="system-note">Models load only when an analysis is submitted. Missing weights prevent inference but do not prevent browsing the dashboard.</p>
     </aside>
   </div>
+  <section class="panel recent-reports-panel">
+    <div class="panel-heading"><div><div class="eyebrow">INCIDENTS</div><h2>Recent incident reports</h2></div><a class="text-link" href="{{ url_for('main.history') }}">View all analyses →</a></div>
+    {% if summary.recent_reports %}
+    <div class="report-list">
+      {% for record in summary.recent_reports %}
+      <div class="report-row">
+        <span><strong>{{ record.filename }}</strong><small>{{ record.created_at[:16].replace("T", " ") }}</small></span>
+        <a class="button button-secondary" href="{{ url_for('videos_api.incident_report_download', job_id=record.id) }}">Download JSON</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="report-empty">Incident reports from completed analyses will appear here.</p>
+    {% endif %}
+  </section>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>{% endblock %}

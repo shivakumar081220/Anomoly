@@ -60,7 +60,7 @@
             true
           );
           if (points.length) {
-            onSelect(points[0].index * duration / scores.length);
+            onSelect((points[0].index + .5) * duration / scores.length);
           }
         },
         interaction: { intersect: false, mode: "index" },

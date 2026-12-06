@@ -2,9 +2,10 @@ import logging
 import os
 import re
 
-from flask import Blueprint, current_app, jsonify, request, send_file
+from flask import Blueprint, current_app, g, jsonify, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from backend.routes.responses import api_error as _error
 from backend.services import explainability_service, video_service
 from backend.utils.file_utils import resolve_storage_path
 from backend.utils.validation import validate_job_id
@@ -42,7 +43,10 @@ def _get_record(job_id):
         normalized_id = validate_job_id(job_id)
     except ValueError:
         return None, _error("invalid_job_id", "Invalid analysis identifier", 400)
-    record = video_service.get_analysis(normalized_id)
+    record = video_service.get_analysis(
+        normalized_id,
+        owner_id=g.current_user["id"],
+    )
     if record is None:
         return None, _error("not_found", "Analysis not found", 404)
     return record, None
@@ -52,7 +56,10 @@ def _get_record(job_id):
 def upload_video():
     uploaded_file = request.files.get("file")
     try:
-        record = video_service.store_video_upload(uploaded_file)
+        record = video_service.store_video_upload(
+            uploaded_file,
+            owner_id=g.current_user["id"],
+        )
     except RequestEntityTooLarge:
         return _error("file_too_large", "Upload exceeds the configured size limit", 413)
     except video_service.UploadTooLargeError as error:
@@ -71,7 +78,7 @@ def upload_video():
 
 @video_routes.get("/history")
 def history():
-    records = video_service.list_analyses()
+    records = video_service.list_analyses(owner_id=g.current_user["id"])
     return jsonify(
         {"success": True, "data": [_serialize_record(record) for record in records]}
     )
@@ -89,6 +96,69 @@ def processed_video(job_id):
         "processed_relpath",
         as_attachment=request.args.get("download") == "1",
     )
+
+
+@video_routes.get("/report/<job_id>")
+def incident_report_download(job_id):
+    record, error_response = _get_record(job_id)
+    if error_response:
+        return error_response
+    if record["status"] != "completed":
+        return _error("not_ready", "The incident report is not ready", 409)
+    report = (record["result"] or {}).get("incident_report") or {}
+    if not report.get("available"):
+        return _error("not_available", "The incident report is not available", 404)
+    try:
+        report_path = resolve_storage_path(
+            current_app.config["STORAGE_DIR"],
+            video_service.analysis_artifact_relpath(
+                record,
+                "evidence",
+                "incident_report.json",
+            ),
+        )
+    except ValueError:
+        return _error("not_found", "Incident report was not found", 404)
+    if not os.path.isfile(report_path):
+        return _error("not_found", "Incident report was not found", 404)
+    return send_file(
+        report_path,
+        mimetype="application/json",
+        as_attachment=True,
+        download_name="{}_incident_report.json".format(record["id"]),
+        conditional=True,
+    )
+
+
+@video_routes.get("/evidence/<job_id>/<filename>")
+def evidence_image(job_id, filename):
+    record, error_response = _get_record(job_id)
+    if error_response:
+        return error_response
+    if record["status"] != "completed":
+        return _error("not_ready", "Evidence frames are not ready", 409)
+    evidence = (record["result"] or {}).get("evidence") or {}
+    allowed_filenames = {
+        frame.get("filename")
+        for frame in evidence.get("frames", [])
+        if isinstance(frame, dict)
+    }
+    if (
+        not evidence.get("available")
+        or not re.fullmatch(r"evidence-[0-9]{3}\.jpg", filename)
+        or filename not in allowed_filenames
+    ):
+        return _error("not_found", "Evidence image was not found", 404)
+    try:
+        image_path = resolve_storage_path(
+            current_app.config["STORAGE_DIR"],
+            video_service.analysis_artifact_relpath(record, "evidence", filename),
+        )
+    except ValueError:
+        return _error("not_found", "Evidence image was not found", 404)
+    if not os.path.isfile(image_path):
+        return _error("not_found", "Evidence image was not found", 404)
+    return send_file(image_path, mimetype="image/jpeg", conditional=True)
 
 
 @video_routes.get("/clips/<job_id>")
@@ -116,7 +186,11 @@ def anomaly_clips_archive(job_id):
         return _error("not_available", "Anomaly clip archive is not available", 404)
     archive_path = resolve_storage_path(
         current_app.config["STORAGE_DIR"],
-        "clips/{}/anomaly_clips.zip".format(record["id"]),
+        video_service.analysis_artifact_relpath(
+            record,
+            "clips",
+            "anomaly_clips.zip",
+        ),
     )
     if not os.path.isfile(archive_path):
         return _error("not_found", "Anomaly clip archive was not found", 404)
@@ -136,7 +210,11 @@ def anomaly_clip_thumbnail(job_id, event_id):
         return error_response
     thumbnail_path = resolve_storage_path(
         current_app.config["STORAGE_DIR"],
-        "clips/{}/{}.jpg".format(record["id"], event["event_id"]),
+        video_service.analysis_artifact_relpath(
+            record,
+            "clips",
+            event["event_id"] + ".jpg",
+        ),
     )
     if not os.path.isfile(thumbnail_path):
         return _error("not_found", "Anomaly clip thumbnail was not found", 404)
@@ -154,7 +232,11 @@ def anomaly_clip(job_id, event_id):
         return error_response
     clip_path = resolve_storage_path(
         current_app.config["STORAGE_DIR"],
-        "clips/{}/{}.mp4".format(record["id"], event["event_id"]),
+        video_service.analysis_artifact_relpath(
+            record,
+            "clips",
+            event["event_id"] + ".mp4",
+        ),
     )
     if not os.path.isfile(clip_path):
         return _error("not_found", "Anomaly clip was not found", 404)
@@ -195,11 +277,17 @@ def frame_timeline(job_id):
     try:
         output_dir = resolve_storage_path(
             current_app.config["STORAGE_DIR"],
-            "explanations/{}".format(record["id"]),
+            video_service.analysis_artifact_relpath(record, "explanations"),
         )
         timeline = explainability_service.load_frame_timeline(
             output_dir,
             **timeline_args
+        )
+    except explainability_service.InvalidTimelineDataError:
+        return _error(
+            "timeline_unavailable",
+            "Frame timeline data is invalid",
+            500,
         )
     except FileNotFoundError:
         return _error("not_available", "Frame timeline is not available", 404)
@@ -234,7 +322,11 @@ def explanation_image(job_id, filename):
     try:
         image_path = resolve_storage_path(
             current_app.config["STORAGE_DIR"],
-            "explanations/{}/{}".format(record["id"], filename),
+            video_service.analysis_artifact_relpath(
+                record,
+                "explanations",
+                filename,
+            ),
         )
     except ValueError:
         return _error("not_found", "Explainability image not found", 404)
@@ -249,15 +341,21 @@ def delete_video(job_id):
     if error_response:
         return error_response
     try:
-        deleted = video_service.delete_analysis(record["id"])
+        deleted = video_service.delete_analysis(
+            record["id"],
+            owner_id=g.current_user["id"],
+        )
     except RuntimeError as error:
         return _error("job_active", str(error), 409)
+    except (OSError, ValueError):
+        logger.exception("Could not remove all files for analysis %s", record["id"])
+        return _error(
+            "delete_failed",
+            "Analysis files could not be removed. Close active downloads and retry.",
+            500,
+        )
     if deleted is None:
         return _error("not_found", "Analysis not found", 404)
-    try:
-        video_service.delete_analysis_files(deleted)
-    except OSError:
-        logger.exception("Could not remove all files for analysis %s", deleted["id"])
     return jsonify({"success": True, "data": {"job_id": deleted["id"]}})
 
 
@@ -326,9 +424,3 @@ def _add_clip_urls(record, clips):
             response_event["heatmaps"].append(response_heatmap)
         response["events"].append(response_event)
     return response
-
-
-def _error(code, message, status):
-    return jsonify(
-        {"success": False, "error": {"code": code, "message": message}}
-    ), status

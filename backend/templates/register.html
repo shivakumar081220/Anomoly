@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="page-wrap page-content auth-page">
+  <div class="auth-card panel">
+    <div class="eyebrow">PRIVATE WORKSPACE</div>
+    <h1>Create your account</h1>
+    <p>Your analyses and generated files will be visible only to your account.</p>
+    {% if error %}<div class="alert-box" role="alert">{{ error }}</div>{% endif %}
+    <form class="auth-form" data-auth-form method="post" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username or '' }}" autocomplete="username" minlength="3" maxlength="32" required>
+      <small>3–32 characters: letters, numbers, dot, dash, or underscore.</small>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" value="{{ email or '' }}" autocomplete="email" maxlength="254" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <small>Use 12–128 characters and at least two character types.</small>
+      <button class="button button-primary" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}

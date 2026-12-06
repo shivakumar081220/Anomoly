@@ -1,10 +1,5 @@
-import hashlib
-import hmac
-import ipaddress
 import logging
 import os
-import re
-import time
 from datetime import datetime, timezone
 
 from flask import (
@@ -18,6 +13,7 @@ from flask import (
     stream_with_context,
 )
 
+from backend.routes.responses import api_error as _error
 from backend.services import camera_service, live_monitor_service
 from backend.utils.file_utils import resolve_storage_path
 from backend.utils.validation import validate_job_id
@@ -25,55 +21,17 @@ from backend.utils.validation import validate_job_id
 
 live_routes = Blueprint("live_monitoring_api", __name__, url_prefix="/api")
 logger = logging.getLogger(__name__)
-_CAMERA_ACCESS_COOKIE = "camera_access"
-_CAMERA_ACCESS_SECONDS = 8 * 60 * 60
 _EVENT_SEVERITIES = {"low", "medium", "high"}
 _EVENT_STATUSES = {"active", "closed", "interrupted"}
-
-
-@live_routes.before_request
-def require_camera_api_access():
-    if _is_loopback_client():
-        return None
-    configured_key = current_app.config.get("CAMERA_API_KEY")
-    if not configured_key:
-        return _error(
-            "camera_access_restricted",
-            "Camera APIs are available only from localhost unless CAMERA_API_KEY is configured",
-            403,
-        )
-    provided_key = request.headers.get("X-Camera-API-Key", "")
-    if hmac.compare_digest(str(provided_key), str(configured_key)):
-        g.camera_api_key_authenticated = True
-        return None
-    if _valid_camera_cookie(str(configured_key)):
-        return None
-    return _error(
-        "camera_access_denied",
-        "Camera API access is not authorized",
-        403,
-    )
-
-
-@live_routes.after_request
-def remember_camera_api_access(response):
-    if getattr(g, "camera_api_key_authenticated", False):
-        response.set_cookie(
-            _CAMERA_ACCESS_COOKIE,
-            _camera_cookie_value(str(current_app.config["CAMERA_API_KEY"])),
-            max_age=_CAMERA_ACCESS_SECONDS,
-            httponly=True,
-            secure=request.is_secure,
-            samesite="Strict",
-            path="/api",
-        )
-    return response
 
 
 @live_routes.get("/cameras")
 def list_cameras():
     manager = _manager()
-    cameras = camera_service.list_cameras(current_app)
+    cameras = camera_service.list_cameras(
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     data = []
     for camera in cameras:
         item = camera_service.public_camera(camera)
@@ -94,7 +52,11 @@ def list_cameras():
 def create_camera():
     payload = request.get_json(silent=True)
     try:
-        camera = camera_service.create_camera(payload, current_app)
+        camera = camera_service.create_camera(
+            payload,
+            current_app,
+            owner_id=g.current_user["id"],
+        )
     except camera_service.CameraConfigurationError as error:
         return _error("invalid_camera", str(error), 400)
     except Exception:
@@ -110,7 +72,11 @@ def get_camera(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
-    camera = camera_service.get_camera(camera_id, current_app)
+    camera = camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if camera is None:
         return _error("not_found", "Camera not found", 404)
     data = camera_service.public_camera(camera)
@@ -127,7 +93,11 @@ def update_camera(camera_id):
     if not isinstance(payload, dict):
         return _error("invalid_request", "A JSON object is required", 400)
     manager = _manager()
-    previous = camera_service.get_camera(camera_id, current_app)
+    previous = camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if previous is None:
         return _error("not_found", "Camera not found", 404)
     previous_status = manager.get_status(camera_id)
@@ -142,7 +112,12 @@ def update_camera(camera_id):
         except live_monitor_service.LiveMonitoringError as error:
             return _error("camera_stop_failed", str(error), 409)
     try:
-        camera = camera_service.update_camera(camera_id, payload, current_app)
+        camera = camera_service.update_camera(
+            camera_id,
+            payload,
+            current_app,
+            owner_id=g.current_user["id"],
+        )
     except camera_service.CameraConfigurationError as error:
         if was_running and previous["enabled"]:
             manager.start_camera(camera_id)
@@ -161,6 +136,12 @@ def delete_camera(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
+        return _error("not_found", "Camera not found", 404)
     try:
         deleted = _manager().delete_camera(camera_id)
     except live_monitor_service.LiveMonitoringError as error:
@@ -175,13 +156,20 @@ def test_camera(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
-    camera = camera_service.get_camera(camera_id, current_app)
+    camera = camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if camera is None:
         return _error("not_found", "Camera not found", 404)
-    result = live_monitor_service.test_camera_connection(
-        camera,
-        current_app.config,
-    )
+    try:
+        result = live_monitor_service.test_camera_connection(
+            camera,
+            current_app.config,
+        )
+    except camera_service.CameraConfigurationError as error:
+        return _error("invalid_camera", str(error), 400)
     return jsonify({"success": True, "data": result})
 
 
@@ -190,10 +178,18 @@ def start_camera(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
+        return _error("not_found", "Camera not found", 404)
     try:
         status = _manager().start_camera(camera_id)
     except LookupError:
         return _error("not_found", "Camera not found", 404)
+    except camera_service.CameraConfigurationError as error:
+        return _error("invalid_camera", str(error), 400)
     except live_monitor_service.CameraCapacityError as error:
         return _error("camera_capacity_reached", str(error), 409)
     except live_monitor_service.LiveMonitoringError as error:
@@ -206,7 +202,11 @@ def stop_camera(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
-    if camera_service.get_camera(camera_id, current_app) is None:
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
         return _error("not_found", "Camera not found", 404)
     try:
         status = _manager().stop_camera(camera_id)
@@ -217,7 +217,7 @@ def stop_camera(camera_id):
 
 @live_routes.get("/live/status")
 def live_status():
-    snapshot = _manager().dashboard_snapshot()
+    snapshot = _manager().dashboard_snapshot(owner_id=g.current_user["id"])
     cameras = []
     for camera in snapshot["cameras"]:
         item = camera_service.public_camera(camera)
@@ -246,6 +246,12 @@ def live_camera_status(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
+        return _error("not_found", "Camera not found", 404)
     status = _manager().get_status(camera_id)
     if status is None:
         return _error("not_found", "Camera not found", 404)
@@ -257,10 +263,14 @@ def live_camera_stream(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
+        return _error("not_found", "Camera not found", 404)
     session = _manager().get_preview(camera_id)
     if session is None:
-        if camera_service.get_camera(camera_id, current_app) is None:
-            return _error("not_found", "Camera not found", 404)
         return _error("camera_not_running", "Start monitoring before opening the preview", 409)
 
     def frames():
@@ -296,7 +306,11 @@ def live_camera_events(camera_id):
     camera_id = _validated_id(camera_id)
     if camera_id is None:
         return _error("invalid_camera_id", "Invalid camera identifier", 400)
-    if camera_service.get_camera(camera_id, current_app) is None:
+    if camera_service.get_camera(
+        camera_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    ) is None:
         return _error("not_found", "Camera not found", 404)
     return _event_list(camera_id)
 
@@ -311,7 +325,11 @@ def get_live_event(event_id):
     event_id = _validated_id(event_id)
     if event_id is None:
         return _error("invalid_event_id", "Invalid event identifier", 400)
-    event = camera_service.get_live_event(event_id, current_app)
+    event = camera_service.get_live_event(
+        event_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if event is None:
         return _error("not_found", "Event not found", 404)
     return jsonify({"success": True, "data": _event_with_urls(event)})
@@ -329,6 +347,7 @@ def review_live_event(event_id):
         event_id,
         payload["reviewed"],
         current_app,
+        owner_id=g.current_user["id"],
     )
     if event is None:
         return _error("not_found", "Event not found", 404)
@@ -350,7 +369,11 @@ def live_event_clip(event_id):
     event_id = _validated_id(event_id)
     if event_id is None:
         return _error("invalid_event_id", "Invalid event identifier", 400)
-    event = camera_service.get_live_event(event_id, current_app)
+    event = camera_service.get_live_event(
+        event_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if event is None:
         return _error("not_found", "Event not found", 404)
     if not event["clip_relpath"]:
@@ -378,6 +401,12 @@ def _event_list(camera_id=None):
         camera_id = _validated_id(camera_id)
         if camera_id is None:
             return _error("invalid_camera_id", "Invalid camera identifier", 400)
+        if camera_service.get_camera(
+            camera_id,
+            current_app,
+            owner_id=g.current_user["id"],
+        ) is None:
+            return _error("not_found", "Camera not found", 404)
     severity = request.args.get("severity")
     if severity and severity not in _EVENT_SEVERITIES:
         return _error("invalid_severity", "severity must be low, medium, or high", 400)
@@ -409,6 +438,7 @@ def _event_list(camera_id=None):
             severity=severity,
             reviewed=reviewed,
             limit=limit,
+            owner_id=g.current_user["id"],
         )
     except ValueError as error:
         return _error("invalid_event_filter", str(error), 400)
@@ -437,7 +467,11 @@ def _send_live_event_file(event_id, path_field, mimetype):
     event_id = _validated_id(event_id)
     if event_id is None:
         return _error("invalid_event_id", "Invalid event identifier", 400)
-    event = camera_service.get_live_event(event_id, current_app)
+    event = camera_service.get_live_event(
+        event_id,
+        current_app,
+        owner_id=g.current_user["id"],
+    )
     if event is None:
         return _error("not_found", "Event not found", 404)
     relative_path = event.get(path_field)
@@ -476,42 +510,3 @@ def _parse_timestamp(value):
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc).isoformat(timespec="milliseconds")
-
-
-def _is_loopback_client():
-    address = request.remote_addr
-    try:
-        return ipaddress.ip_address(address).is_loopback
-    except (TypeError, ValueError):
-        return False
-
-
-def _camera_cookie_value(key):
-    timestamp = str(int(time.time()))
-    message = ("camera-api:" + timestamp).encode("utf-8")
-    signature = hmac.new(key.encode("utf-8"), message, hashlib.sha256).hexdigest()
-    return timestamp + "." + signature
-
-
-def _valid_camera_cookie(key):
-    value = request.cookies.get(_CAMERA_ACCESS_COOKIE, "")
-    match = re.fullmatch(r"([0-9]{1,12})\.([0-9a-f]{64})", value)
-    if not match:
-        return False
-    timestamp = int(match.group(1))
-    age = int(time.time()) - timestamp
-    if age < 0 or age > _CAMERA_ACCESS_SECONDS:
-        return False
-    expected = _camera_cookie_value_for_timestamp(key, str(timestamp))
-    return hmac.compare_digest(match.group(2), expected)
-
-
-def _camera_cookie_value_for_timestamp(key, timestamp):
-    message = ("camera-api:" + timestamp).encode("utf-8")
-    return hmac.new(key.encode("utf-8"), message, hashlib.sha256).hexdigest()
-
-
-def _error(code, message, status):
-    return jsonify(
-        {"success": False, "error": {"code": code, "message": message}}
-    ), status

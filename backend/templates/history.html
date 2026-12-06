@@ -9,9 +9,19 @@
   <section class="panel history-panel">
     <div class="panel-heading"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Saved analyses</h2></div><span class="count-chip">{{ records|length }} records</span></div>
     {% if records %}
+    <div class="history-filter">
+      <label for="history-filter">Filter analyses</label>
+      <select id="history-filter">
+        <option value="all">All analyses</option>
+        <option value="normal">Normal</option>
+        <option value="anomalous">Anomalous</option>
+        <option value="processing">Processing</option>
+        <option value="failed">Failed</option>
+      </select>
+    </div>
     <div class="table-scroll"><table class="data-table history-table"><thead><tr><th>VIDEO</th><th>DATE</th><th>STATUS</th><th>RESULT</th><th>MAX SCORE</th><th>ACTIONS</th></tr></thead><tbody>
       {% for record in records %}
-      <tr data-job-id="{{ record.id }}">
+      <tr data-job-id="{{ record.id }}" data-status="{% if record.status in ['uploaded', 'queued', 'processing', 'deleting'] %}processing{% else %}{{ record.status }}{% endif %}" data-result="{% if record.result %}{% if record.result.is_anomaly %}anomalous{% else %}normal{% endif %}{% else %}none{% endif %}">
         <td><span class="file-cell"><span class="file-icon">▣</span><span><strong>{{ record.filename }}</strong><small>{{ "%.1f"|format(record.duration) }} sec · {{ record.width }}×{{ record.height }}</small></span></span></td>
         <td>{{ record.created_at[:16].replace("T", " ") }}</td>
         <td><span class="badge {% if record.status == 'completed' %}badge-blue{% elif record.status == 'failed' %}badge-red{% else %}badge-muted{% endif %}">{{ record.status|capitalize }}</span></td>
@@ -21,6 +31,7 @@
       </tr>
       {% endfor %}
     </tbody></table></div>
+    <p class="history-filter-empty" id="history-filter-empty" hidden>No analyses match this filter.</p>
     {% else %}
     <div class="empty-state"><span class="empty-icon">▤</span><h3>Your history is empty</h3><p>Completed and failed analyses will appear here.</p><a class="text-link" href="{{ url_for('main.analyze') }}">Upload a video →</a></div>
     {% endif %}

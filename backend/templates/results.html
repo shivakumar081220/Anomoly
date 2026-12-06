@@ -11,6 +11,39 @@
     <span class="result-symbol">◌</span><div><small>ANALYSIS STATUS</small><h2 id="result-status">Retrieving result…</h2><p id="result-summary">The job status is checked directly with the server.</p></div>
     <div class="result-score"><small>MAX ANOMALY SCORE</small><strong id="anomaly-score">—</strong><span>Threshold <b id="threshold-value">—</b></span></div>
   </div>
+  <section class="panel analysis-summary-panel" id="analysis-summary-panel" hidden>
+    <div class="panel-heading"><div><div class="eyebrow">DETECTION SUMMARY</div><h2>What the detector observed</h2></div></div>
+    <p class="analysis-summary-copy" id="analysis-detection-summary"></p>
+    <div class="analysis-summary-grid">
+      <div class="analysis-summary-metric"><span>Peak observed score</span><strong id="analysis-peak-score">—</strong></div>
+      <div class="analysis-summary-metric"><span>Mean segment score</span><strong id="analysis-mean-score">—</strong></div>
+      <div class="analysis-summary-metric"><span>Detected intervals</span><strong id="analysis-interval-count">—</strong></div>
+      <div class="analysis-summary-metric"><span>Evidence frames</span><strong id="analysis-evidence-count">—</strong></div>
+      <div class="analysis-summary-metric"><span>Event category</span><strong id="analysis-event-category">—</strong></div>
+    </div>
+    <p class="analysis-summary-limits" id="analysis-limitations"></p>
+  </section>
+  <div class="enrichment-grid">
+    <section class="panel activity-panel" id="activity-classification-panel">
+      <div class="panel-heading"><div><div class="eyebrow">SEPARATE ACTIVITY MODEL</div><h2>Activity classification</h2></div></div>
+      <strong class="activity-label" id="activity-label">Unclassified anomaly</strong>
+      <p class="activity-score" id="activity-score">No activity score available.</p>
+      <p class="enrichment-caveat" id="activity-reason">Activity labels are produced by a separate optional model and do not explain or cause the anomaly score.</p>
+    </section>
+    <section class="panel activity-panel event-classification-panel" id="event-classification-panel">
+      <div class="panel-heading"><div><div class="eyebrow">OPTIONAL EVENT MODEL</div><h2>Event classification</h2></div></div>
+      <strong class="activity-label" id="event-classification-label">Unknown / Unclassified</strong>
+      <p class="activity-score" id="event-classification-score">No event confidence available.</p>
+      <p class="enrichment-caveat" id="event-classification-model">No event-classifier version is available.</p>
+      <p class="enrichment-caveat" id="event-classification-reason">Event labels are separate from the original anomaly score.</p>
+    </section>
+    <section class="panel object-detection-panel" id="object-detection-panel">
+      <div class="panel-heading"><div><div class="eyebrow">FRAME-LEVEL OBJECT DETECTION</div><h2>Detected objects</h2></div></div>
+      <p class="enrichment-caveat" id="object-detection-message">Object detection was not run for this analysis.</p>
+      <div class="object-detection-list" id="object-detection-list"></div>
+      <p class="enrichment-caveat">Bounding boxes identify detected objects only. Their presence does not establish responsibility for an anomaly.</p>
+    </section>
+  </div>
   <div class="results-grid">
     <section class="panel chart-panel">
       <div class="panel-heading"><div><div class="eyebrow">TEMPORAL ANALYSIS</div><h2>Anomaly score timeline</h2></div><span class="threshold-key"><i></i> Detection threshold</span></div>
@@ -24,9 +57,18 @@
       <div class="alarm-state"><span class="alarm-icon">⌁</span><span><strong>Alarm status</strong><small>Derived from the model's video-level classification</small></span><b id="alarm-status">—</b></div>
     </section>
   </div>
+  <section class="panel incident-evidence-panel" id="incident-evidence-panel" hidden>
+    <div class="panel-heading">
+      <div><div class="eyebrow">LOCALIZED INCIDENTS</div><h2>Explainable evidence</h2></div>
+      <a class="button button-secondary disabled-link" id="incident-report-download" href="#" aria-disabled="true">↓ Download JSON report</a>
+    </div>
+    <p class="evidence-caveat" id="evidence-caveat">Intervals are estimates from the model's temporal segments. Representative frames do not establish cause or responsibility.</p>
+    <div class="incident-explanation-list" id="incident-explanation-list"></div>
+    <div class="incident-evidence-gallery" id="incident-evidence-gallery"></div>
+  </section>
   <div class="media-grid">
     <section class="panel media-panel"><div class="panel-heading"><div><div class="eyebrow">SOURCE</div><h2>Original video</h2></div><span class="media-label">UNMODIFIED</span></div><video id="original-video" controls playsinline preload="metadata"></video><div class="media-meta" id="original-meta">Original upload</div></section>
-    <section class="panel media-panel"><div class="panel-heading"><div><div class="eyebrow">GENERATED EVIDENCE</div><h2>Processed video</h2></div><a id="download-video" class="text-link disabled-link" href="#" aria-disabled="true">↓ Download</a></div><video id="processed-video" controls playsinline preload="metadata"></video><div class="media-meta" id="processed-meta">Annotated output with anomaly highlighting</div></section>
+    <section class="panel media-panel"><div class="panel-heading"><div><div class="eyebrow">GENERATED EVIDENCE</div><h2>Annotated video</h2></div><a id="download-video" class="text-link disabled-link" href="#" aria-disabled="true">↓ Download</a></div><video id="processed-video" controls playsinline preload="metadata"></video><div class="media-meta" id="processed-meta">Anomaly highlighting and, when enabled, anomaly-aligned object boxes</div></section>
   </div>
   <section class="panel anomaly-clips-panel" id="detected-anomalies" hidden>
     <div class="panel-heading">
@@ -69,5 +111,6 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/result_helpers.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/results.js') }}" defer></script>
 {% endblock %}

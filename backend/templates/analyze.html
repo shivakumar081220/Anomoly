@@ -24,6 +24,14 @@
         <input id="explainability-input" type="checkbox">
         <span><strong>Generate explainability evidence</strong><small>Optional frame timeline and C3D Grad-CAM overlays; adds processing time.</small></span>
       </label>
+      <label class="explain-option" for="object-detection-input">
+        <input id="object-detection-input" type="checkbox">
+        <span><strong>Detect objects in anomaly-associated frames</strong><small>Optional COCO object detector. Boxes show detected objects in selected frames; they do not identify the cause of an anomaly.</small></span>
+      </label>
+      <label class="explain-option" for="object-detection-all-frames-input">
+        <input id="object-detection-all-frames-input" type="checkbox" disabled>
+        <span><strong>Process every frame</strong><small>Much slower. Detected objects are only drawn on anomaly-associated frames.</small></span>
+      </label>
       <div class="form-actions"><span class="privacy-note">Secure, private processing</span><button class="button button-primary" id="analyze-button" type="button" disabled>Upload &amp; analyze <span aria-hidden="true">→</span></button></div>
       <div class="processing-state" id="processing-state" hidden aria-live="polite">
         <span class="processing-spinner"></span><div><strong id="processing-title">Preparing analysis…</strong><p id="processing-message">Waiting for the server.</p></div>

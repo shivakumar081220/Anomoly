@@ -6,6 +6,7 @@ import torch
 import torch.nn as nn
 
 from network.anomaly_detector_model import AnomalyDetector
+from utils.utils import get_torch_device
 
 
 # -------------------------------------------------
@@ -14,12 +15,6 @@ from network.anomaly_detector_model import AnomalyDetector
 # add_safe_globals exists ONLY in PyTorch >= 2.0
 if hasattr(torch.serialization, "add_safe_globals"):
     torch.serialization.add_safe_globals([AnomalyDetector])
-
-
-# -------------------------------------------------
-def get_torch_device():
-    """Return CUDA if available, else CPU"""
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 # -------------------------------------------------

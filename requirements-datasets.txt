@@ -1,0 +1,2 @@
+# Optional tooling for explicit KaggleHub single-file downloads.
+kagglehub>=0.3,<1

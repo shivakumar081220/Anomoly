@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<section class="page-wrap page-content narrow-content">
+  <div class="page-heading">
+    <div><div class="eyebrow">WORKSPACE / ACCOUNT</div><h1>Your account</h1><p>Account details for your private ANOMOLOY workspace.</p></div>
+  </div>
+  <section class="panel account-panel">
+    <div class="account-row"><span>Username</span><strong>{{ current_user.username }}</strong></div>
+    <div class="account-row"><span>Email address</span><strong>{{ current_user.email }}</strong></div>
+    <div class="account-row"><span>Account created</span><strong>{{ current_user.created_at[:16].replace("T", " ") }}</strong></div>
+    <div class="account-row"><span>Workspace visibility</span><strong>Private to your account</strong></div>
+  </section>
+</section>
+{% endblock %}

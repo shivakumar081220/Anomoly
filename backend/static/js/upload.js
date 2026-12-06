@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var localVideo = document.getElementById("local-preview");
   var analyzeButton = document.getElementById("analyze-button");
   var explainabilityInput = document.getElementById("explainability-input");
+  var objectDetectionInput = document.getElementById("object-detection-input");
+  var objectDetectionAllFramesInput = document.getElementById("object-detection-all-frames-input");
   var errorBox = document.getElementById("upload-error");
   var processing = document.getElementById("processing-state");
   var objectUrl = null;
@@ -79,6 +81,7 @@ document.addEventListener("DOMContentLoaded", function () {
       uploading: ["Uploading video…", "The server is validating the video file and metadata."],
       queued: ["Analysis queued", "Waiting for the inference worker to begin."],
       processing: ["Analyzing video…", "C3D feature extraction and anomaly inference are running."],
+      "object-detection": ["Detecting objects…", "The optional detector samples selected frames."],
       failed: ["Analysis failed", "The server could not complete this inference job."]
     };
     var copy = states[status] || ["Preparing analysis…", "Checking the real job status."];
@@ -121,6 +124,10 @@ document.addEventListener("DOMContentLoaded", function () {
     event.stopPropagation();
     clearSelection();
   });
+  objectDetectionInput.addEventListener("change", function () {
+    objectDetectionAllFramesInput.disabled = !objectDetectionInput.checked;
+    if (!objectDetectionInput.checked) objectDetectionAllFramesInput.checked = false;
+  });
   ["dragenter", "dragover"].forEach(function (name) {
     dropzone.addEventListener(name, function (event) {
       event.preventDefault();
@@ -159,7 +166,9 @@ document.addEventListener("DOMContentLoaded", function () {
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
           job_id: jobId,
-          explainability: explainabilityInput.checked
+          explainability: explainabilityInput.checked,
+          object_detection: objectDetectionInput.checked,
+          object_detection_all_frames: objectDetectionAllFramesInput.checked
         })
       });
       var analysisPayload = await analysisResponse.json();
