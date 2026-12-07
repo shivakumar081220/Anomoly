@@ -1,0 +1,408 @@
+{
+  "schema_version": 1,
+  "created_for": "Phase 5.3 provenance, licensing, label, annotation, and split verification",
+  "evidence_boundary": "Only existing repository records and the Phase 5.2 local inventory were reviewed. No external websites were accessed and no candidate source was independently confirmed.",
+  "datasets": [
+    {
+      "dataset_id": "local_ucf_crime_like_frame_collection",
+      "dataset_name": "Local UCF-Crime-like frame collection; exact origin/version unverified",
+      "local_presence": "present; source identity not established",
+      "source": {
+        "status": "unverified",
+        "provider": "unknown",
+        "official_source_url": "https://www.crcv.ucf.edu/projects/real-world/",
+        "recorded_candidate_reference_urls": [],
+        "download_reference": "unknown",
+        "claim_notes": "The project page URL is recorded in Phase 5.2, but no local source/version manifest proves that the audited frame tree came from this source.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Local UCF-Crime-like frame collection row; Evidence for source identification",
+            "kind": "repository_claim"
+          },
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Sections 3 and 7: inventory scope and provenance findings",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "license": {
+        "status": "unknown",
+        "verification_status": "unverified",
+        "reported_license": "No applicable license found in the repository review",
+        "commercial_use": "unknown",
+        "redistribution": "unknown",
+        "attribution": "Research citation is reported as requested; this is not a license grant",
+        "derivative_work": "unknown",
+        "underlying_video_rights": "unclear",
+        "claim_notes": "The source/version of the local frames is not established, and no license grant for the underlying recordings was verified.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Local UCF-Crime-like frame collection row; license and unresolved legal questions",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "labels": {
+        "status": "unverified",
+        "taxonomy": "14 observed directory-name candidates; not verified ground truth",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Section 5: directory-label distribution",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "annotations": {
+        "status": "unverified",
+        "availability": "No annotation files detected in the Phase 5.2 dataset inventory",
+        "formats": [],
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Sections 3 and 7: annotation and metadata inventory",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "split": {
+        "status": "unverified",
+        "assignment": "train/test are directory-derived candidates; no validation root",
+        "source_group_status": "unknown; source-video identities are not verified",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Sections 3 and 6: split candidates and duplicate analysis",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "review": {
+        "decision": "pending",
+        "reviewer": "unknown",
+        "reviewed_at": null
+      }
+    },
+    {
+      "dataset_id": "atm_positions_candidate",
+      "dataset_name": "ATM Positions candidate; not identified in audited local tree",
+      "local_presence": "not identified in Phase 5.2 dataset root",
+      "source": {
+        "status": "unverified",
+        "provider": "unknown",
+        "official_source_url": null,
+        "recorded_candidate_reference_urls": [
+          "https://www.kaggle.com/datasets/ashlinfurtado/atm-positions"
+        ],
+        "download_reference": "unknown",
+        "claim_notes": "A third-party Kaggle reference is recorded; no official source or local acquisition record was established.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "ATM Positions row; source identification and source URL",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "license": {
+        "status": "unverified",
+        "verification_status": "unverified",
+        "reported_license": "Conflicting MIT and CC BY 4.0 claims are recorded for the Kaggle page",
+        "commercial_use": "unknown",
+        "redistribution": "unknown",
+        "attribution": "Reported claims include attribution obligations; applicability unresolved",
+        "derivative_work": "unknown",
+        "underlying_video_rights": "unclear",
+        "claim_notes": "Neither declaration nor rights to underlying video were independently verified.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "ATM Positions row; license statement and unresolved legal questions",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "labels": {
+        "status": "unknown",
+        "taxonomy": "unknown; dataset not identified locally",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "ATM Positions row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "annotations": {
+        "status": "unknown",
+        "availability": "Not assessed locally; candidate dataset absent from audited root",
+        "formats": [],
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Section 7: annotation and provenance findings",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "split": {
+        "status": "unknown",
+        "assignment": "unknown; dataset not identified locally",
+        "source_group_status": "unknown",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "ATM Positions row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "review": {
+        "decision": "pending",
+        "reviewer": "unknown",
+        "reviewed_at": null
+      }
+    },
+    {
+      "dataset_id": "ano_aad_candidate",
+      "dataset_name": "Ano-AAD candidate; not identified in audited local tree",
+      "local_presence": "not identified in Phase 5.2 dataset root",
+      "source": {
+        "status": "unverified",
+        "provider": "unknown",
+        "official_source_url": null,
+        "recorded_candidate_reference_urls": [
+          "https://www.kaggle.com/datasets/sayantanroy10121999/anomalous-action-detection-dataset"
+        ],
+        "download_reference": "unknown",
+        "claim_notes": "The repository records a third-party Kaggle page but no independent source record.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Ano-AAD row; source identification and source URL",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "license": {
+        "status": "restricted",
+        "verification_status": "unverified",
+        "reported_license": "CC BY-NC-SA 4.0 is reported by the Kaggle page",
+        "commercial_use": "unknown; a noncommercial restriction is claimed if that declaration governs",
+        "redistribution": "unknown",
+        "attribution": "Attribution and share-alike obligations are claimed; applicability unresolved",
+        "derivative_work": "Unresolved, including derivative model-weight treatment",
+        "underlying_video_rights": "unclear",
+        "claim_notes": "The restricted status records a reported claim only. It is not independently verified and is not permission to use the data.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Ano-AAD row; license statement and unresolved legal questions",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "labels": {
+        "status": "unknown",
+        "taxonomy": "unknown; dataset not identified locally",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Ano-AAD row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "annotations": {
+        "status": "unknown",
+        "availability": "Not assessed locally; candidate dataset absent from audited root",
+        "formats": [],
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Section 7: annotation and provenance findings",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "split": {
+        "status": "unknown",
+        "assignment": "unknown; dataset not identified locally",
+        "source_group_status": "unknown",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "Ano-AAD row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "review": {
+        "decision": "pending",
+        "reviewer": "unknown",
+        "reviewed_at": null
+      }
+    },
+    {
+      "dataset_id": "xd_violence_original_candidate",
+      "dataset_name": "Original XD-Violence candidate; not identified in audited local tree",
+      "local_presence": "not identified in Phase 5.2 dataset root",
+      "source": {
+        "status": "unverified",
+        "provider": "unknown",
+        "official_source_url": "https://roc-ng.github.io/XD-Violence/",
+        "recorded_candidate_reference_urls": [],
+        "download_reference": "unknown",
+        "claim_notes": "The official project URL is recorded in repository documentation; no local media or source manifest establishes that this collection is present.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence original dataset row; source URL",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "license": {
+        "status": "unverified",
+        "verification_status": "unverified",
+        "reported_license": "No explicit license was located in the repository's recorded review",
+        "commercial_use": "unknown",
+        "redistribution": "unknown",
+        "attribution": "Research citation is reported as requested; this is not a license grant",
+        "derivative_work": "unknown",
+        "underlying_video_rights": "unclear",
+        "claim_notes": "No external source was consulted during Phase 5.3; no license or rights grant is verified.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence original dataset row; license and unresolved legal questions",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "labels": {
+        "status": "unknown",
+        "taxonomy": "unknown; dataset not identified locally",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence original dataset row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "annotations": {
+        "status": "unknown",
+        "availability": "Not assessed locally; candidate dataset absent from audited root",
+        "formats": [],
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Section 7: annotation and provenance findings",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "split": {
+        "status": "unknown",
+        "assignment": "unknown; dataset not identified locally",
+        "source_group_status": "unknown",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence original dataset row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "review": {
+        "decision": "pending",
+        "reviewer": "unknown",
+        "reviewed_at": null
+      }
+    },
+    {
+      "dataset_id": "xd_violence_single_label_derivative_candidate",
+      "dataset_name": "XD-Violence Single-Label Edition candidate; distinct derivative/mirror",
+      "local_presence": "not identified in Phase 5.2 dataset root",
+      "source": {
+        "status": "unverified",
+        "provider": "unknown",
+        "official_source_url": null,
+        "recorded_candidate_reference_urls": [
+          "https://www.kaggle.com/datasets/bypktt/xd-violence"
+        ],
+        "download_reference": "unknown",
+        "claim_notes": "The Kaggle mirror is recorded as a distinct derivative; it is not interchangeable with original XD-Violence.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence Single-Label Edition row; source URL and derivative provenance",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "license": {
+        "status": "unknown",
+        "verification_status": "unverified",
+        "reported_license": "Kaggle card is recorded as Unknown",
+        "commercial_use": "unknown",
+        "redistribution": "unknown",
+        "attribution": "unknown",
+        "derivative_work": "unknown",
+        "underlying_video_rights": "unclear",
+        "claim_notes": "The derivative's provenance and rights are not verified.",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence Single-Label Edition row; license and unresolved legal questions",
+            "kind": "repository_claim"
+          }
+        ]
+      },
+      "labels": {
+        "status": "unknown",
+        "taxonomy": "unknown; dataset not identified locally",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence Single-Label Edition row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "annotations": {
+        "status": "unknown",
+        "availability": "Not assessed locally; candidate dataset absent from audited root",
+        "formats": [],
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_full_dataset_audit_report.md",
+            "locator": "Section 7: annotation and provenance findings",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "split": {
+        "status": "unknown",
+        "assignment": "unknown; dataset not identified locally",
+        "source_group_status": "unknown",
+        "evidence": [
+          {
+            "artifact": "docs/phase5_2_license_evidence_matrix.md",
+            "locator": "XD-Violence Single-Label Edition row; candidate only, not identified in local tree",
+            "kind": "repository_observation"
+          }
+        ]
+      },
+      "review": {
+        "decision": "pending",
+        "reviewer": "unknown",
+        "reviewed_at": null
+      }
+    }
+  ]
+}
