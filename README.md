@@ -153,6 +153,19 @@ required by the pinned PyTorch/torchvision versions. You also need the model
 files listed below. A system FFmpeg installation is recommended; the
 `imageio-ffmpeg` dependency provides a fallback for encoding.
 
+### Get the large files first (Git LFS)
+
+`c3d.pickle` (about 245 MB) and everything under `dataset/` are stored with
+Git LFS. A plain `git clone` without LFS leaves tiny text pointer files in
+their place, and the app then fails when it loads the model. After cloning:
+
+```bash
+git lfs install
+git lfs pull
+```
+
+Check that `c3d.pickle` is a few hundred MB, not a few hundred bytes.
+
 ### Windows (PowerShell)
 
 ```powershell
@@ -200,6 +213,21 @@ For alternate weights, set `C3D_WEIGHTS_PATH` and/or
 PyTorch checkpoints and pickle files; deserialization of untrusted assets can
 execute code. The web status endpoint checks whether files exist; model
 compatibility is checked when inference loads them.
+
+## Calibrating the anomaly threshold
+
+The built-in threshold (clipped to 0.030-0.050) is a heuristic and can flag
+videos whose scores are uniformly low. To choose a threshold from your own
+labeled videos, put them in two folders and run:
+
+```bash
+python calibrate_threshold.py --normal path/to/normal --anomaly path/to/anomaly
+```
+
+It scores every video with the production pipeline, reports AUC, and prints the
+threshold that best separates the two groups (Youden's J) with its true/false
+positive rates. Use at least a few dozen videos per class; results from very
+small sets are not reliable.
 
 ## Dataset and configuration
 

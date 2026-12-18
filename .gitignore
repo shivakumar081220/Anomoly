@@ -16,6 +16,8 @@ storage/temp/*
 !storage/temp/.gitkeep
 storage/*.sqlite3*
 
-# Large dataset and trained model
-dataset/
-c3d.pickle
+# dataset/ and c3d.pickle are tracked with Git LFS (see .gitattributes),
+# so they are intentionally NOT ignored. Run `git lfs pull` after cloning.
+
+# Logs
+*.log
