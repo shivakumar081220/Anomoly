@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} · Sentinel AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+  <aside class="admin-sidebar">
+    <a class="admin-brand" href="{{ url_for('auth.admin') }}">
+      <span>S</span>
+      <strong>SENTINEL<span>.AI</span><small>ADMINISTRATION</small></strong>
+    </a>
+    <nav class="admin-nav" aria-label="Administrator navigation">
+      <a class="{% if request.endpoint == 'auth.admin' %}active{% endif %}" href="{{ url_for('auth.admin') }}">Home</a>
+      <a class="{% if request.endpoint == 'auth.admin_requests' %}active{% endif %}" href="{{ url_for('auth.admin_requests') }}">User requests</a>
+      <a class="{% if request.endpoint == 'auth.admin_users' %}active{% endif %}" href="{{ url_for('auth.admin_users') }}">User data</a>
+    </nav>
+    <a class="admin-logout" href="{{ url_for('auth.logout') }}">Sign out</a>
+  </aside>
+  <main class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <span>Administrator</span>
+        <strong>{{ session.name }}</strong>
+      </div>
+    </header>
+    <div class="admin-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>

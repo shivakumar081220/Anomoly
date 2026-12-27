@@ -1,4 +1,5 @@
 import logging
+import secrets
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
@@ -9,6 +10,7 @@ from backend.routes.prediction_routes import prediction_routes
 from backend.routes.system_routes import system_routes
 from backend.routes.live_routes import live_routes
 from backend.routes.video_routes import video_routes
+from backend.routes.auth_routes import auth_routes
 from backend.services import (
     anomaly_clip_service,
     camera_service,
@@ -19,6 +21,7 @@ from backend.services import (
 )
 from backend.services import model_service
 from backend.utils.logger import configure_logging
+from backend.services.auth_service import initialize_auth_database
 
 
 def create_app(config_object=Config):
@@ -31,6 +34,8 @@ def create_app(config_object=Config):
     app.config.from_object(config_object)
     if isinstance(config_object, dict):
         app.config.update(config_object)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = secrets.token_hex(32)
     app.config.setdefault("INFERENCE_RUNNER", inference_service.run_inference)
     app.config.setdefault("MODEL_LOADER", model_service.get_models)
     app.config.setdefault(
@@ -43,9 +48,11 @@ def create_app(config_object=Config):
     )
     video_service.initialize_database(app)
     camera_service.initialize_camera_database(app)
+    initialize_auth_database(app)
     app.extensions["live_monitor_manager"] = live_monitor_service.LiveMonitorManager(app)
 
     app.register_blueprint(main_routes)
+    app.register_blueprint(auth_routes)
     app.register_blueprint(video_routes)
     app.register_blueprint(prediction_routes)
     app.register_blueprint(system_routes)

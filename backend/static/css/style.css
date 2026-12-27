@@ -79,3 +79,14 @@ h3 { font-size: 15px; line-height: 1.4; }
 .error-page p { color: var(--muted); }
 .alert-box { margin-top: 16px; padding: 12px 14px; border: 1px solid rgba(255,119,126,.25); border-radius: 9px; color: #ffb1b5; background: rgba(154,49,59,.12); font-size: 13px; }
 .disabled-link { opacity: .4; pointer-events: none; }
+/* Account administration */
+.admin-page{padding-top:48px;padding-bottom:64px}
+.admin-table-wrap{overflow-x:auto;background:#111827;border:1px solid #263650;border-radius:12px}
+.admin-table{width:100%;border-collapse:collapse}
+.admin-table th,.admin-table td{padding:14px;text-align:left;border-bottom:1px solid #263650}
+.admin-table th{color:#94a3b8;font-size:12px;text-transform:uppercase}
+.status{padding:4px 8px;border-radius:999px;font-size:12px}.status.approved{background:#173c32;color:#adf2d4}.status.pending{background:#4a4020;color:#ffe49a}.status.rejected{background:#4a2028;color:#ffc9ce}
+.inline-action{display:inline}.inline-action button{border:1px solid #3d526e;background:#18243a;color:#fff;border-radius:6px;padding:5px 7px}.inline-action button.danger{color:#ffaaaa}
+/* Browser and phone live detection */
+.live-detection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.live-source-card{padding:20px}.live-source-card video{width:100%;aspect-ratio:4/3;background:#050914;border-radius:10px}.live-source-card>img{display:block;width:min(260px,100%);margin:18px auto}.live-source-card>p{color:var(--muted)}.live-detection-actions{display:flex;gap:10px;margin-top:14px}.live-result-card{margin-top:18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}.live-result-card>div{display:grid}.live-result-card>div:last-child{text-align:right}.live-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px}@media(max-width:800px){.live-detection-grid{grid-template-columns:1fr}}
+.phone-live-preview{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}.phone-live-preview img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#050914}.phone-live-preview p{color:var(--muted);font-size:12px}

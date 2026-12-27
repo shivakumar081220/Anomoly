@@ -1,0 +1,17 @@
+{% extends "admin_layout.html" %}
+{% block title %}Admin home{% endblock %}
+{% block content %}
+<section class="admin-page-heading">
+  <div><span class="admin-eyebrow">CONTROL CENTER</span><h1>Administrator home</h1></div>
+</section>
+<section class="admin-stats" aria-label="User summary">
+  <article><span>Total users</span><strong>{{ total_users }}</strong></article>
+  <article><span>Pending requests</span><strong>{{ pending_users }}</strong></article>
+  <article><span>Approved users</span><strong>{{ approved_users }}</strong></article>
+  <article><span>Rejected users</span><strong>{{ rejected_users }}</strong></article>
+</section>
+<section class="admin-panel">
+  <div class="panel-heading"><h2>Recent registrations</h2><a href="{{ url_for('auth.admin_users') }}">View all</a></div>
+  {% include "_admin_user_table.html" %}
+</section>
+{% endblock %}

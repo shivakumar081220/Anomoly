@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Live detection{% endblock %}
+{% block content %}
+<section class="page-wrap page-content" id="live-detection-page" data-token="{{ live_token }}">
+  <div class="page-heading">
+    <div><div class="eyebrow">LIVE / ANOMALY DETECTION</div><h1>Live detection</h1><p>Use this device camera or connect a phone camera for real-time model scoring.</p></div>
+  </div>
+  <div class="live-detection-grid">
+    <section class="panel live-source-card">
+      <div class="panel-heading"><div><div class="eyebrow">DEVICE CAMERA</div><h2>Start camera</h2></div></div>
+      <video id="desktop-camera" autoplay muted playsinline></video>
+      <canvas id="desktop-frame" hidden></canvas>
+      <div class="live-detection-actions">
+        <button class="button button-primary" id="start-desktop-camera" type="button">Start camera</button>
+        <button class="button button-secondary" id="stop-desktop-camera" type="button" hidden>Stop camera</button>
+      </div>
+    </section>
+    <section class="panel live-source-card">
+      <div class="panel-heading"><div><div class="eyebrow">PHONE CAMERA</div><h2>Connect another device</h2></div></div>
+      <img id="phone-qr" src="{{ url_for('main.live_detection_qr', token=live_token) }}" alt="QR code to open phone camera">
+      <p>Scan the QR code with your phone. Keep phone and computer on the same network, then allow camera access.</p>
+      <div class="phone-live-preview">
+        <div class="eyebrow">PHONE LIVE VISUAL</div>
+        <img id="phone-live-preview" alt="Live visual received from phone" hidden>
+        <p id="phone-preview-message">Waiting for a phone camera frame.</p>
+      </div>
+    </section>
+  </div>
+  <section class="panel live-result-card">
+    <div><span class="live-status-dot"></span><strong id="live-detection-status">Waiting for camera</strong></div>
+    <div><small>MODEL SCORE</small><strong id="live-detection-score">—</strong></div>
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/live-detection.js') }}" defer></script>{% endblock %}

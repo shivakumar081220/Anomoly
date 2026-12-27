@@ -65,10 +65,6 @@ class Config:
     )
     LIVE_STREAM_MAX_WIDTH = int(os.environ.get("LIVE_STREAM_MAX_WIDTH", "640"))
     LIVE_STREAM_MAX_HEIGHT = int(os.environ.get("LIVE_STREAM_MAX_HEIGHT", "360"))
-    STREAMLIT_BACKEND_URL = os.environ.get(
-        "ANOMOLOY_BACKEND_URL",
-        "http://127.0.0.1:5000",
-    ).rstrip("/")
     C3D_WEIGHTS_PATH = os.environ.get(
         "C3D_WEIGHTS_PATH",
         str(PROJECT_ROOT / "c3d.pickle"),

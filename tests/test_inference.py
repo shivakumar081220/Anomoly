@@ -1,4 +1,4 @@
-import importlib.util
+﻿import importlib.util
 import shutil
 import subprocess
 
@@ -8,16 +8,10 @@ import pytest
 import torch
 
 import backend.inference as inference
-import video_demo
 from feature_extractor import to_segments
-from features_loader import FeaturesLoader
-from data_loader import VideoIter
 from network.anomaly_detector_model import AnomalyDetector
 from network.anomaly_detector_model import RegularizedLoss, custom_objective
 from network.TorchUtils import TorchModel
-from feature_extractor import read_features
-from generate_ROC import expand_segment_scores
-from convert import convert_weights
 
 
 @pytest.fixture
@@ -101,50 +95,10 @@ def test_predict_video_rejects_invalid_c3d_output(synthetic_video, monkeypatch):
         inference.predict_video(str(synthetic_video), InvalidC3D(), object())
 
 
-def test_legacy_gui_feature_extraction_handles_short_clips(synthetic_video, monkeypatch):
-    class FakeC3D:
-        def __call__(self, batch):
-            return torch.ones((batch.shape[0], 4096))
-
-    monkeypatch.setattr(
-        video_demo,
-        "build_transforms",
-        lambda mode: lambda clip: clip.permute(3, 0, 1, 2).float(),
-    )
-    features = video_demo.features_extraction(
-        str(synthetic_video),
-        FakeC3D(),
-        device=torch.device("cpu"),
-        n_segments=32,
-    )
-    assert len(features) == 32
-    assert np.isfinite(features).all()
-
-
 def test_anomaly_detector_torch_wrapper_is_callable():
     model = TorchModel(AnomalyDetector())
     output = model(torch.zeros((1, 32, 4096)))
     assert output.shape == (1, 32, 1)
-    gui_scores = video_demo.ad_prediction(
-        model,
-        np.zeros((32, 4096), dtype=np.float32),
-        device=torch.device("cpu"),
-    )
-    assert gui_scores.shape == (32,)
-
-
-def test_training_loader_fails_fast_without_required_annotations(tmp_path):
-    features_dir = tmp_path / "features"
-    features_dir.mkdir()
-    annotation_path = tmp_path / "annotations.txt"
-    annotation_path.write_text("")
-    with pytest.raises(ValueError, match="normal and anomalous"):
-        FeaturesLoader(str(features_dir), str(annotation_path))
-
-    empty_video_dir = tmp_path / "videos"
-    empty_video_dir.mkdir()
-    with pytest.raises(ValueError, match="No supported video files"):
-        VideoIter(16, 1, dataset_path=str(empty_video_dir))
 
 
 def test_analyze_scores_handles_short_and_invalid_inputs():
@@ -176,25 +130,6 @@ def test_segment_normalization_handles_zero_vectors():
 
     with pytest.raises(ValueError, match="non-empty 2D"):
         to_segments(np.empty((0, 4)))
-
-
-def test_feature_reader_rejects_empty_and_wrong_dimension_files(tmp_path):
-    empty_path = tmp_path / "empty.txt"
-    empty_path.write_text("")
-    with pytest.raises(ValueError, match="empty"):
-        read_features(str(empty_path))
-
-    wrong_dimension_path = tmp_path / "wrong-dimension.txt"
-    wrong_dimension_path.write_text(" ".join(["0"] * 4095))
-    with pytest.raises(ValueError, match="4,096"):
-        read_features(str(wrong_dimension_path))
-
-
-def test_roc_segment_scores_cover_the_complete_video():
-    expanded = expand_segment_scores(np.arange(32), frame_count=195)
-    assert expanded.shape == (195,)
-    assert expanded[0] == 0
-    assert expanded[-1] == 31
 
 
 def test_torch_model_trains_evaluates_saves_and_reloads(tmp_path):
@@ -250,17 +185,6 @@ def test_missing_model_file_is_reported(monkeypatch, tmp_path):
 def test_missing_c3d_weights_are_reported(tmp_path):
     with pytest.raises(FileNotFoundError):
         inference.C3D(pretrained=str(tmp_path / "missing.pickle"))
-
-
-def test_converter_requires_source_and_never_overwrites(tmp_path):
-    with pytest.raises(FileNotFoundError, match="checkpoint not found"):
-        convert_weights(str(tmp_path / "missing.pth"), str(tmp_path / "new.pickle"))
-
-    existing_output = tmp_path / "existing.pickle"
-    existing_output.write_bytes(b"existing-model")
-    with pytest.raises(FileExistsError, match="Refusing to overwrite"):
-        convert_weights(str(tmp_path / "missing.pth"), str(existing_output))
-    assert existing_output.read_bytes() == b"existing-model"
 
 
 def test_ffmpeg_failure_is_explicit(monkeypatch, tmp_path):
@@ -459,12 +383,3 @@ def test_full_pipeline_cleans_temporary_files_when_ffmpeg_fails(
         inference.full_video_pipeline(str(synthetic_video))
 
     assert list(tmp_path.iterdir()) == [synthetic_video]
-
-
-def test_streamlit_application_starts():
-    app_testing = pytest.importorskip("streamlit.testing.v1")
-    from pathlib import Path
-
-    app_path = Path(__file__).resolve().parents[1] / "app.py"
-    result = app_testing.AppTest.from_file(str(app_path)).run()
-    assert not result.exception

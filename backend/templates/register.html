@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Register · Sentinel AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-brand">
+      <div class="brand-mark">S</div>
+      <h1>SENTINEL<span>.AI</span></h1>
+      <p>Request access to the anomaly detection workspace.</p>
+    </section>
+    <section class="auth-card">
+      <div class="auth-tabs">
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="active" href="{{ url_for('auth.register') }}">Register</a>
+      </div>
+      <h2>Create account</h2>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="post" action="{{ url_for('auth.register_post') }}">
+        <label for="name">Full name</label>
+        <input id="name" name="name" required autocomplete="name">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" required autocomplete="email">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="6" required autocomplete="new-password">
+        <button type="submit">Submit for approval</button>
+      </form>
+      <p class="auth-help">An administrator must approve your request before you can sign in.</p>
+    </section>
+  </main>
+</body>
+</html>

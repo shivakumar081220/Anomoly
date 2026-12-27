@@ -1,0 +1,29 @@
+{% if recent_users is defined %}
+  {% set table_users = recent_users %}
+{% else %}
+  {% set table_users = users %}
+{% endif %}
+{% if table_users %}
+<div class="admin-table-wrap">
+  <table class="admin-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for user in table_users %}
+      <tr>
+        <td>{{ user.name }}</td><td>{{ user.email }}</td>
+        <td><span class="admin-status {{ user.status }}">{{ user.status }}</span></td>
+        <td>{{ user.created_at[:10] }}</td>
+        <td class="table-actions">
+          {% if user.status == 'pending' %}
+          <form method="post" action="{{ url_for('auth.update_user', user_id=user.id, action='approve') }}"><button class="approve">Approve</button></form>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.update_user', user_id=user.id, action='delete') }}"><button class="delete">Delete</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="admin-empty">No users found.</p>
+{% endif %}

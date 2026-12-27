@@ -1,0 +1,30 @@
+{% extends "admin_layout.html" %}
+{% block title %}User requests{% endblock %}
+{% block content %}
+<section class="admin-page-heading">
+  <div><span class="admin-eyebrow">REGISTRATION APPROVAL</span><h1>User requests</h1></div>
+</section>
+<section class="admin-panel">
+  <div class="panel-heading"><h2>Pending requests <span>{{ requests|length }}</span></h2></div>
+  {% if requests %}
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Requested</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for user in requests %}
+        <tr>
+          <td>{{ user.name }}</td><td>{{ user.email }}</td><td>{{ user.created_at[:10] }}</td>
+          <td class="table-actions">
+            <form method="post" action="{{ url_for('auth.update_user', user_id=user.id, action='approve') }}"><button class="approve">Approve</button></form>
+            <form method="post" action="{{ url_for('auth.update_user', user_id=user.id, action='reject') }}"><button class="reject">Reject</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="admin-empty">No pending user requests.</p>
+  {% endif %}
+</section>
+{% endblock %}

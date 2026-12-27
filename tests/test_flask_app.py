@@ -1,4 +1,4 @@
-import io
+﻿import io
 import sqlite3
 import threading
 import time
@@ -55,7 +55,9 @@ def test_app(tmp_path):
 
 @pytest.fixture
 def client(test_app):
-    return test_app.test_client()
+    client = test_app.test_client()
+    client.post("/login", data={"email": "admin@gmail.com", "password": "admin@123"})
+    return client
 
 
 @pytest.fixture
@@ -85,7 +87,7 @@ def _upload(client, video_bytes, filename="sample.mp4"):
 
 
 def test_flask_pages_and_health_endpoints(client):
-    for path in ("/", "/dashboard", "/analyze", "/history", "/about"):
+    for path in ("/", "/dashboard", "/analyze", "/history"):
         response = client.get(path)
         assert response.status_code == 200
         assert response.content_type.startswith("text/html")
@@ -160,7 +162,9 @@ def test_job_lifecycle_result_media_history_and_delete(client, test_app, video_b
 
     history = client.get("/api/videos/history")
     assert len(history.json["data"]) == 1
-    assert test_app.test_client().get("/dashboard").status_code == 200
+    dashboard_client = test_app.test_client()
+    dashboard_client.post("/login", data={"email": "admin@gmail.com", "password": "admin@123"})
+    assert dashboard_client.get("/dashboard").status_code == 200
 
     deleted = client.delete("/api/videos/" + job_id)
     assert deleted.status_code == 200

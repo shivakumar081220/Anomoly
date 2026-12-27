@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phone live detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="page-wrap page-content" id="phone-live-page" data-token="{{ live_token }}">
+    <div class="page-heading"><div><div class="eyebrow">PHONE CAMERA</div><h1>Live detection</h1></div></div>
+    <section class="panel live-source-card">
+      <video id="phone-camera" autoplay muted playsinline></video>
+      <canvas id="phone-frame" hidden></canvas>
+      <button class="button button-primary" id="start-phone-camera" type="button">Start phone camera</button>
+      <p id="phone-live-status">Camera not started.</p>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/phone-live.js') }}" defer></script>
+</body>
+</html>

@@ -1,50 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Video anomaly detection{% endblock %}
+{% block title %}Home{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
 {% block content %}
-<section class="hero page-wrap">
-  <div class="hero-copy">
-    <div class="eyebrow"><span class="eyebrow-line"></span> INTELLIGENCE FOR EVERY FRAME</div>
-    <h1>See the moments<br>that <span>shouldn't happen.</span></h1>
-    <p class="hero-lede">Analyze surveillance footage with deep-learning video intelligence. Identify unusual activity, inspect the timeline, and review the evidence in one secure workspace.</p>
-    <div class="hero-actions">
-      <a class="button button-primary" href="{{ url_for('main.analyze') }}">Analyze a video <span aria-hidden="true">→</span></a>
-      <a class="button button-quiet" href="{{ url_for('main.about') }}">Explore the workflow <span aria-hidden="true">↗</span></a>
+<main class="home-page">
+  <section class="home-hero">
+    <div class="home-copy">
+      <div class="eyebrow">VIDEO INTELLIGENCE</div>
+      <h1>See the moments<br>that <span>shouldn't happen.</span></h1>
+      <p>Analyze surveillance footage with deep-learning video intelligence. Identify unusual activity and review the evidence in one secure workspace.</p>
+      <a class="button button-primary" href="{{ url_for('main.analyze') }}">Analyze a video <span>→</span></a>
     </div>
-    <div class="hero-proof"><span class="proof-icon">◈</span> Existing C3D + anomaly detector · No model retraining required</div>
-  </div>
-  <div class="hero-visual" aria-label="Illustration of video analytics">
-    <div class="visual-grid"></div>
-    <div class="scan-frame">
-      <div class="scan-top"><span><i class="live-dot"></i> ILLUSTRATIVE VISUALIZATION</span><span>SPATIOTEMPORAL VIEW</span></div>
-      <div class="scene">
-        <div class="scene-horizon"></div><div class="scene-building building-one"></div><div class="scene-building building-two"></div>
-        <div class="scene-person"></div><div class="detection-box"><span>FEATURE REGION</span></div>
-        <div class="scene-overlay"></div>
+    <div class="home-visual" aria-hidden="true">
+      <div class="home-frame">
+        <span><i></i> VIDEO ANALYSIS</span>
+        <div class="home-scene"><b></b><b></b><em></em></div>
       </div>
-      <div class="visual-foot"><span>VIDEO FEATURES</span><strong>MODEL PIPELINE</strong><span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span></div>
     </div>
-    <div class="float-card"><span class="float-icon">⌁</span><span><small>VIDEO ANALYSIS</small><strong>Temporal context</strong></span><b>↗</b></div>
-    <div class="visual-orbit orbit-a"></div><div class="visual-orbit orbit-b"></div>
-  </div>
-</section>
+  </section>
 
-<section class="feature-strip page-wrap">
-  <article><span class="feature-icon">◉</span><div><h3>Video understanding</h3><p>Spatiotemporal C3D feature extraction</p></div></article>
-  <article><span class="feature-icon">⌁</span><div><h3>Temporal analysis</h3><p>Frame-aligned anomaly scores and events</p></div></article>
-  <article><span class="feature-icon">▣</span><div><h3>Evidence ready</h3><p>Review and download annotated video</p></div></article>
-</section>
+  <section class="home-details">
+    <div class="home-section-heading">
+      <div class="eyebrow">ABOUT THE SYSTEM</div>
+      <h2>From footage to actionable insight</h2>
+      <p>Sentinel AI helps teams review recorded footage more efficiently. Upload a supported video, let the existing C3D and anomaly-detection models analyze temporal activity, then inspect score timelines, suspicious intervals, and processed evidence.</p>
+    </div>
+    <div class="home-detail-grid">
+      <article>
+        <span>01</span>
+        <h3>C3D video features</h3>
+        <p>The C3D network analyzes short video clips and extracts spatiotemporal features used by the anomaly detector.</p>
+      </article>
+      <article>
+        <span>02</span>
+        <h3>Temporal anomaly scores</h3>
+        <p>The trained detector scores the timeline and identifies segments that may contain abnormal activity.</p>
+      </article>
+      <article>
+        <span>03</span>
+        <h3>Reviewable evidence</h3>
+        <p>Results are mapped to the video timeline and can be reviewed with the annotated output and suspicious intervals.</p>
+      </article>
+    </div>
+  </section>
 
-<section class="section page-wrap">
-  <div class="section-heading"><div><div class="eyebrow">HOW IT WORKS</div><h2>From footage to insight</h2></div><p>One clear workflow, powered by your project's existing trained models.</p></div>
-  <div class="workflow-grid">
-    <article class="workflow-card"><span class="step-number">01</span><span class="workflow-symbol">⇧</span><h3>Upload footage</h3><p>Choose an MP4, AVI, MOV, or supported video file. Metadata and media are validated before analysis.</p></article>
-    <article class="workflow-card"><span class="step-number">02</span><span class="workflow-symbol">◌</span><h3>Analyze events</h3><p>The C3D network extracts video features and the trained anomaly detector scores temporal segments.</p></article>
-    <article class="workflow-card"><span class="step-number">03</span><span class="workflow-symbol">⌖</span><h3>Review evidence</h3><p>Inspect real model scores, suspicious intervals, and the annotated output alongside the source.</p></article>
-  </div>
-</section>
-
-<section class="cta-band page-wrap">
-  <div><div class="eyebrow">READY WHEN YOU ARE</div><h2>Turn video into actionable context.</h2><p>Start with a clip. Keep the original untouched.</p></div>
-  <a class="button button-primary" href="{{ url_for('main.analyze') }}">Start an analysis <span aria-hidden="true">→</span></a>
-</section>
+  <section class="home-trust">
+    <div><span>Built for review</span><strong>Clear video evidence</strong></div>
+    <div><span>Secure workflow</span><strong>User-approved access</strong></div>
+    <div><span>Model-backed</span><strong>C3D + anomaly detector</strong></div>
+  </section>
+</main>
 {% endblock %}

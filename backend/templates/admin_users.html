@@ -1,0 +1,11 @@
+{% extends "admin_layout.html" %}
+{% block title %}User data{% endblock %}
+{% block content %}
+<section class="admin-page-heading">
+  <div><span class="admin-eyebrow">USER DIRECTORY</span><h1>User data</h1></div>
+</section>
+<section class="admin-panel">
+  <div class="panel-heading"><h2>Registered users <span>{{ users|length }}</span></h2></div>
+  {% include "_admin_user_table.html" %}
+</section>
+{% endblock %}

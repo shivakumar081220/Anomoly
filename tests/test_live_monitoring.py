@@ -1,4 +1,4 @@
-import os
+﻿import os
 import sqlite3
 import threading
 import time
@@ -43,7 +43,9 @@ def live_app(tmp_path):
 
 @pytest.fixture
 def live_client(live_app):
-    return live_app.test_client()
+    client = live_app.test_client()
+    client.post("/login", data={"email": "admin@gmail.com", "password": "admin@123"})
+    return client
 
 
 def _create_camera(app, name="Test camera", source="0", **values):
